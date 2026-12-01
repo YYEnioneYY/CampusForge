@@ -1,4 +1,4 @@
-# CampusForge(ARKEVO/OMNERO)
+# LICORE
 
 <p align="center">
   <strong>Единое цифровое пространство для команд, проектов и совместной работы</strong>
