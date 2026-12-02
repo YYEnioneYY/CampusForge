@@ -2,6 +2,8 @@ import {
   Controller,
   Get,
   Query,
+  Param,
+  ParseUUIDPipe,
   UseGuards,
 } from '@nestjs/common';
 
@@ -39,6 +41,10 @@ import {
   OrganizationCreationRequestsService,
 } from './organization-creation-requests.service';
 
+import {
+  GetOrganizationCreationRequestResponseDto,
+} from './dto/get-organization-creation-request-response.dto';
+
 @ApiTags('Moderation — Organization creation requests')
 @ApiBearerAuth('access-token')
 @Controller('admin/organization-creation-requests')
@@ -68,5 +74,20 @@ export class OrganizationCreationRequestsController {
   ): Promise<GetOrganizationCreationRequestsResponseDto> {
     return this.service
       .getRequests(query);
+  }
+
+  @Get(':requestId')
+  @ApiOperation({
+    summary:
+      'Получение конкретной заявки на создание организации',
+  })
+  getRequest(
+    @Param(
+      'requestId',
+      ParseUUIDPipe,
+    )
+    requestId: string,
+  ): Promise<GetOrganizationCreationRequestResponseDto> {
+    return this.service.getRequest(requestId);
   }
 }

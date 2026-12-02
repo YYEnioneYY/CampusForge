@@ -31,6 +31,15 @@ import type {
   GetOrganizationCreationRequestsPayload,
 } from './types/get-organization-creation-requests.types';
 
+import {
+  GetOrganizationCreationRequestResponseDto,
+} from './dto/get-organization-creation-request-response.dto';
+
+import type {
+  GetOrganizationCreationRequestKafkaResponse,
+  GetOrganizationCreationRequestPayload,
+} from './types/get-organization-creation-request.types';
+
 @Injectable()
 export class OrganizationCreationRequestsService {
   constructor(
@@ -63,6 +72,27 @@ export class OrganizationCreationRequestsService {
         ORGANIZATION_CREATION_REQUEST_PATTERNS
           .GET_MODERATION_LIST,
 
+        payload,
+      ),
+    );
+  }
+
+  async getRequest(
+    requestId: string,
+  ): Promise<GetOrganizationCreationRequestResponseDto> {
+    const payload:
+      GetOrganizationCreationRequestPayload = {
+        requestId,
+      };
+    
+    return firstValueFrom(
+      this.organizationKafkaService.send<
+        GetOrganizationCreationRequestKafkaResponse,
+        GetOrganizationCreationRequestPayload
+      >(
+        ORGANIZATION_CREATION_REQUEST_PATTERNS
+          .GET_MODERATION_BY_ID,
+      
         payload,
       ),
     );
