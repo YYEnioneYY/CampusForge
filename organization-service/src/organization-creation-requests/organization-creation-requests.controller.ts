@@ -69,6 +69,9 @@ import type {
   GetModerationOrganizationCreationRequestResponse,
 } from './types/get-moderation-organization-creation-request-response.type';
 
+import { TakeOrganizationCreationRequestInReviewDto } from './dto/take-organization-creation-request-in-review.dto';
+import type { TakeOrganizationCreationRequestInReviewResponse } from './types/take-organization-creation-request-in-review-response.type';
+
 @Controller()
 export class OrganizationCreationRequestsController {
   constructor(
@@ -145,5 +148,13 @@ export class OrganizationCreationRequestsController {
       GetModerationOrganizationCreationRequestDto,
   ): Promise<GetModerationOrganizationCreationRequestResponse> {
     return this.service.getModerationById(dto);
+  }
+
+  @MessagePattern(ORGANIZATION_CREATION_REQUEST_PATTERNS.TAKE_IN_REVIEW)
+  takeInReview(
+    @Payload()
+    dto: TakeOrganizationCreationRequestInReviewDto,
+  ): Promise<TakeOrganizationCreationRequestInReviewResponse> {
+    return this.service.takeInReview(dto);
   }
 }

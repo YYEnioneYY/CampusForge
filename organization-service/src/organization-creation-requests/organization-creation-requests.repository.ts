@@ -112,6 +112,7 @@ const moderationRequestDetailsSelect = {
 
   applicantUserId: true,
   reviewedByUserId: true,
+  reviewStartedAt: true,
 } as const;
 
 @Injectable()
@@ -590,15 +591,112 @@ export class OrganizationCreationRequestsRepository {
         where: {
           id:
             requestId,
-        
+
           status: {
             not:
               OrganizationCreationRequestStatus.DRAFT,
           },
         },
-      
+
         select:
           moderationRequestDetailsSelect,
       });
+  }
+
+  async takeInReview(
+    requestId: string,
+    moderatorUserId: string,
+  ) {
+    const reviewStartedAt = new Date();
+
+    const updated =
+      await this.prisma
+        .organizationCreationRequest
+        .updateManyAndReturn({
+          where: {
+            id:
+              requestId,
+
+            status:
+              OrganizationCreationRequestStatus.SUBMITTED,
+          },
+
+          data: {
+            status:
+              OrganizationCreationRequestStatus.IN_REVIEW,
+
+            reviewedByUserId:
+              moderatorUserId,
+
+            reviewStartedAt,
+          },
+
+          select:
+            moderationRequestDetailsSelect,
+        });
+
+    const request =
+      updated[0];
+
+    if (request) {
+      return {
+        status:
+          'taken',
+
+        request,
+      } as const;
+    }
+
+    const existing =
+      await this.prisma
+        .organizationCreationRequest
+        .findUnique({
+          where: {
+            id:
+              requestId,
+          },
+
+          select:
+            moderationRequestDetailsSelect,
+        });
+
+    if (
+      !existing ||
+      existing.status ===
+        OrganizationCreationRequestStatus.DRAFT
+    ) {
+      return {
+        status:
+          'not_found',
+      } as const;
+    }
+
+    if (
+      existing.status ===
+        OrganizationCreationRequestStatus.IN_REVIEW
+    ) {
+      if (
+        existing.reviewedByUserId ===
+        moderatorUserId
+      ) {
+        return {
+          status:
+            'taken',
+
+          request:
+            existing,
+        } as const;
+      }
+
+      return {
+        status:
+          'already_in_review',
+      } as const;
+    }
+
+    return {
+      status:
+        'not_reviewable',
+    } as const;
   }
 }

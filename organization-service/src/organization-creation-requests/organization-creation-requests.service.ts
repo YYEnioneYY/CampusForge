@@ -90,6 +90,9 @@ import type {
   GetModerationOrganizationCreationRequestResponse,
 } from './types/get-moderation-organization-creation-request-response.type';
 
+import { TakeOrganizationCreationRequestInReviewDto } from './dto/take-organization-creation-request-in-review.dto';
+import type { TakeOrganizationCreationRequestInReviewResponse } from './types/take-organization-creation-request-in-review-response.type';
+
 @Injectable()
 export class OrganizationCreationRequestsService {
   constructor(
@@ -683,37 +686,118 @@ export class OrganizationCreationRequestsService {
         .findOneForModeration(
           dto.requestId,
         );
-      
+
     if (!request) {
       throwRpcError(
         RpcErrorCode
           .ORGANIZATION_CREATION_REQUEST_NOT_FOUND,
-      
+
         'Organization creation request not found',
       );
     }
-  
+
     return {
       request: {
         ...request,
-      
+
+        reviewStartedAt:
+          request.reviewStartedAt
+            ?.toISOString() ?? null,
+
         submittedAt:
           request.submittedAt
             ?.toISOString() ?? null,
-      
+
         reviewedAt:
           request.reviewedAt
             ?.toISOString() ?? null,
-      
+
         cancelledAt:
           request.cancelledAt
             ?.toISOString() ?? null,
-      
+
         createdAt:
           request.createdAt.toISOString(),
-      
+
         updatedAt:
           request.updatedAt.toISOString(),
+      },
+    };
+  }
+
+  async takeInReview(
+    dto: TakeOrganizationCreationRequestInReviewDto,
+  ): Promise<TakeOrganizationCreationRequestInReviewResponse> {
+    const result =
+      await this.repository
+        .takeInReview(
+          dto.requestId,
+          dto.moderatorUserId,
+        );
+
+    if (
+      result.status ===
+      'not_found'
+    ) {
+      throwRpcError(
+        RpcErrorCode
+          .ORGANIZATION_CREATION_REQUEST_NOT_FOUND,
+
+        'Organization creation request not found',
+      );
+    }
+
+    if (
+      result.status ===
+      'already_in_review'
+    ) {
+      throwRpcError(
+        RpcErrorCode
+          .ORGANIZATION_CREATION_REQUEST_ALREADY_IN_REVIEW,
+
+        'Organization creation request is already being reviewed by another moderator',
+      );
+    }
+
+    if (
+      result.status ===
+      'not_reviewable'
+    ) {
+      throwRpcError(
+        RpcErrorCode
+          .ORGANIZATION_CREATION_REQUEST_NOT_REVIEWABLE,
+
+        'Only submitted organization creation requests can be taken in review',
+      );
+    }
+
+    return {
+      request: {
+        ...result.request,
+
+        reviewStartedAt:
+          result.request.reviewStartedAt
+            ?.toISOString() ?? null,
+
+        submittedAt:
+          result.request.submittedAt
+            ?.toISOString() ?? null,
+
+        reviewedAt:
+          result.request.reviewedAt
+            ?.toISOString() ?? null,
+
+        cancelledAt:
+          result.request.cancelledAt
+            ?.toISOString() ?? null,
+
+        createdAt:
+          result.request.createdAt
+            .toISOString(),
+
+        updatedAt:
+          result.request.updatedAt
+            .toISOString(),
       },
     };
   }
