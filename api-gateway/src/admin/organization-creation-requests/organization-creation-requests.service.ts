@@ -40,6 +40,10 @@ import type {
   GetOrganizationCreationRequestPayload,
 } from './types/get-organization-creation-request.types';
 
+import { TakeOrganizationCreationRequestInReviewKafkaResponse } from './types/take-organization-creation-request-in-review.types';
+import { TakeOrganizationCreationRequestInReviewPayload } from './types/take-organization-creation-request-in-review.types';
+import { TakeOrganizationCreationRequestInReviewResponseDto } from './dto/take-organization-creation-request-in-review-response.dto';
+
 @Injectable()
 export class OrganizationCreationRequestsService {
   constructor(
@@ -93,6 +97,29 @@ export class OrganizationCreationRequestsService {
         ORGANIZATION_CREATION_REQUEST_PATTERNS
           .GET_MODERATION_BY_ID,
       
+        payload,
+      ),
+    );
+  }
+
+  async takeInReview(
+    moderatorUserId: string,
+    requestId: string,
+  ): Promise<TakeOrganizationCreationRequestInReviewResponseDto> {
+    const payload:
+      TakeOrganizationCreationRequestInReviewPayload = {
+        requestId,
+        moderatorUserId,
+      };
+
+    return firstValueFrom(
+      this.organizationKafkaService.send<
+        TakeOrganizationCreationRequestInReviewKafkaResponse,
+        TakeOrganizationCreationRequestInReviewPayload
+      >(
+        ORGANIZATION_CREATION_REQUEST_PATTERNS
+          .TAKE_IN_REVIEW,
+
         payload,
       ),
     );

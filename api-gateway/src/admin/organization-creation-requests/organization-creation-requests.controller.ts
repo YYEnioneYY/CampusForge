@@ -1,10 +1,13 @@
 import {
   Controller,
   Get,
+  Post,
   Query,
   Param,
   ParseUUIDPipe,
   UseGuards,
+  HttpCode,
+  HttpStatus,
 } from '@nestjs/common';
 
 import {
@@ -44,6 +47,18 @@ import {
 import {
   GetOrganizationCreationRequestResponseDto,
 } from './dto/get-organization-creation-request-response.dto';
+
+import {
+  CurrentUser,
+} from '../../common/decorators/current-user.decorator';
+
+import type {
+  AuthenticatedUser,
+} from '../../common/types/authenticated-user.type';
+
+import {
+  TakeOrganizationCreationRequestInReviewResponseDto,
+} from './dto/take-organization-creation-request-in-review-response.dto';
 
 @ApiTags('Moderation — Organization creation requests')
 @ApiBearerAuth('access-token')
@@ -89,5 +104,29 @@ export class OrganizationCreationRequestsController {
     requestId: string,
   ): Promise<GetOrganizationCreationRequestResponseDto> {
     return this.service.getRequest(requestId);
+  }
+
+  @Post(':requestId/take-in-review')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Взятие заявки на создание организации в работу',
+  })
+  takeInReview(
+    @CurrentUser()
+    user:
+      AuthenticatedUser,
+
+    @Param(
+      'requestId',
+      ParseUUIDPipe,
+    )
+    requestId: string,
+  ): Promise<TakeOrganizationCreationRequestInReviewResponseDto> {
+    return this.service
+      .takeInReview(
+        user.sub,
+        requestId,
+      );
   }
 }
