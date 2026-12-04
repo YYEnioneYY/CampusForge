@@ -18,17 +18,17 @@ async function bootstrap() {
       transport: Transport.KAFKA,
       options: {
         client: {
-          clientId: process.env.KAFKA_CLIENT_ID ?? 'notification-service',
+          clientId: process.env.KAFKA_CLIENT_ID ?? 'auth-service',
           brokers: getKafkaBrokers(),
         },
         consumer: {
-          groupId: process.env.KAFKA_GROUP_ID ?? 'notification-service-consumer',
+          groupId: process.env.KAFKA_GROUP_ID ?? 'auth-service-consumer',
         },
       },
     },
   );
 
-  app.enableShutdownHooks;
+  app.enableShutdownHooks();
 
   app.useGlobalPipes(
     new ValidationPipe({
