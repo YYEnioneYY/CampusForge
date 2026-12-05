@@ -699,4 +699,110 @@ export class OrganizationCreationRequestsRepository {
         'not_reviewable',
     } as const;
   }
+
+  async rejectInReview(
+    requestId: string,
+    moderatorUserId: string,
+    reviewComment: string,
+  ) {
+    const reviewedAt =
+      new Date();
+  
+    const updated =
+      await this.prisma
+        .organizationCreationRequest
+        .updateManyAndReturn({
+          where: {
+            id:
+              requestId,
+          
+            status:
+              OrganizationCreationRequestStatus.IN_REVIEW,
+          
+            reviewedByUserId:
+              moderatorUserId,
+          },
+        
+          data: {
+            status:
+              OrganizationCreationRequestStatus.REJECTED,
+          
+            reviewComment,
+            reviewedAt,
+          },
+        
+          select:
+            moderationRequestDetailsSelect,
+        });
+      
+    const request =
+      updated[0];
+      
+    if (request) {
+      return {
+        status:
+          'rejected',
+      
+        request,
+      } as const;
+    }
+  
+    const existing =
+      await this.prisma
+        .organizationCreationRequest
+        .findUnique({
+          where: {
+            id:
+              requestId,
+          },
+        
+          select:
+            moderationRequestDetailsSelect,
+        });
+      
+    if (
+      !existing ||
+      existing.status ===
+        OrganizationCreationRequestStatus.DRAFT
+    ) {
+      return {
+        status:
+          'not_found',
+      } as const;
+    }
+  
+    if (
+      existing.status ===
+        OrganizationCreationRequestStatus.REJECTED &&
+      existing.reviewedByUserId ===
+        moderatorUserId &&
+      existing.reviewComment ===
+        reviewComment
+    ) {
+      return {
+        status:
+          'rejected',
+      
+        request:
+          existing,
+      } as const;
+    }
+  
+    if (
+      existing.status ===
+        OrganizationCreationRequestStatus.IN_REVIEW &&
+      existing.reviewedByUserId !==
+        moderatorUserId
+    ) {
+      return {
+        status:
+          'not_assigned',
+      } as const;
+    }
+  
+    return {
+      status:
+        'not_rejectable',
+    } as const;
+  }
 }

@@ -72,6 +72,14 @@ import type {
 import { TakeOrganizationCreationRequestInReviewDto } from './dto/take-organization-creation-request-in-review.dto';
 import type { TakeOrganizationCreationRequestInReviewResponse } from './types/take-organization-creation-request-in-review-response.type';
 
+import {
+  RejectOrganizationCreationRequestDto,
+} from './dto/reject-organization-creation-request.dto';
+
+import type {
+  RejectOrganizationCreationRequestResponse,
+} from './types/reject-organization-creation-request-response.type';
+
 @Controller()
 export class OrganizationCreationRequestsController {
   constructor(
@@ -156,5 +164,13 @@ export class OrganizationCreationRequestsController {
     dto: TakeOrganizationCreationRequestInReviewDto,
   ): Promise<TakeOrganizationCreationRequestInReviewResponse> {
     return this.service.takeInReview(dto);
+  }
+
+  @MessagePattern(ORGANIZATION_CREATION_REQUEST_PATTERNS.REJECT)
+  reject(
+    @Payload()
+    dto: RejectOrganizationCreationRequestDto,
+  ): Promise<RejectOrganizationCreationRequestResponse> {
+    return this.service.reject(dto);
   }
 }

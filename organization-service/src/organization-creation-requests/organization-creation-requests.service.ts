@@ -93,6 +93,14 @@ import type {
 import { TakeOrganizationCreationRequestInReviewDto } from './dto/take-organization-creation-request-in-review.dto';
 import type { TakeOrganizationCreationRequestInReviewResponse } from './types/take-organization-creation-request-in-review-response.type';
 
+import {
+  RejectOrganizationCreationRequestDto,
+} from './dto/reject-organization-creation-request.dto';
+
+import type {
+  RejectOrganizationCreationRequestResponse,
+} from './types/reject-organization-creation-request-response.type';
+
 @Injectable()
 export class OrganizationCreationRequestsService {
   constructor(
@@ -768,6 +776,85 @@ export class OrganizationCreationRequestsService {
           .ORGANIZATION_CREATION_REQUEST_NOT_REVIEWABLE,
 
         'Only submitted organization creation requests can be taken in review',
+      );
+    }
+
+    return {
+      request: {
+        ...result.request,
+
+        reviewStartedAt:
+          result.request.reviewStartedAt
+            ?.toISOString() ?? null,
+
+        submittedAt:
+          result.request.submittedAt
+            ?.toISOString() ?? null,
+
+        reviewedAt:
+          result.request.reviewedAt
+            ?.toISOString() ?? null,
+
+        cancelledAt:
+          result.request.cancelledAt
+            ?.toISOString() ?? null,
+
+        createdAt:
+          result.request.createdAt
+            .toISOString(),
+
+        updatedAt:
+          result.request.updatedAt
+            .toISOString(),
+      },
+    };
+  }
+
+  async reject(
+    dto:
+      RejectOrganizationCreationRequestDto,
+  ): Promise<RejectOrganizationCreationRequestResponse> {
+    const result =
+      await this.repository
+        .rejectInReview(
+          dto.requestId,
+          dto.moderatorUserId,
+          dto.reviewComment,
+        );
+
+    if (
+      result.status ===
+      'not_found'
+    ) {
+      throwRpcError(
+        RpcErrorCode
+          .ORGANIZATION_CREATION_REQUEST_NOT_FOUND,
+
+        'Organization creation request not found',
+      );
+    }
+
+    if (
+      result.status ===
+      'not_assigned'
+    ) {
+      throwRpcError(
+        RpcErrorCode
+          .ORGANIZATION_CREATION_REQUEST_NOT_ASSIGNED_TO_MODERATOR,
+
+        'Organization creation request is assigned to another moderator',
+      );
+    }
+
+    if (
+      result.status ===
+      'not_rejectable'
+    ) {
+      throwRpcError(
+        RpcErrorCode
+          .ORGANIZATION_CREATION_REQUEST_NOT_REJECTABLE,
+
+        'Only organization creation requests in review can be rejected',
       );
     }
 
