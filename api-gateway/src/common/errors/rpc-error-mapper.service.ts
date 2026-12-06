@@ -87,6 +87,7 @@ export class RpcErrorMapperService {
       case RpcErrorCode.ORGANIZATION_CREATION_REQUEST_NOT_CANCELLABLE:
       case RpcErrorCode.ORGANIZATION_CREATION_REQUEST_ALREADY_IN_REVIEW:
       case RpcErrorCode.ORGANIZATION_CREATION_REQUEST_NOT_REVIEWABLE:
+      case RpcErrorCode.ORGANIZATION_CREATION_REQUEST_NOT_REJECTABLE:
         return HttpStatus.CONFLICT;
 
       case RpcErrorCode.INVALID_CREDENTIALS:
@@ -96,6 +97,7 @@ export class RpcErrorMapperService {
       case RpcErrorCode.USER_BLOCKED:
       case RpcErrorCode.USER_DELETED:
       case RpcErrorCode.FORBIDDEN:
+      case RpcErrorCode.ORGANIZATION_CREATION_REQUEST_NOT_ASSIGNED_TO_MODERATOR:
         return HttpStatus.FORBIDDEN;
 
       case RpcErrorCode.USER_NOT_FOUND:

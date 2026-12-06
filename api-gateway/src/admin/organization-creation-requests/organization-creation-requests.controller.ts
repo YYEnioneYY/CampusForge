@@ -4,6 +4,7 @@ import {
   Post,
   Query,
   Param,
+  Body,
   ParseUUIDPipe,
   UseGuards,
   HttpCode,
@@ -59,6 +60,14 @@ import type {
 import {
   TakeOrganizationCreationRequestInReviewResponseDto,
 } from './dto/take-organization-creation-request-in-review-response.dto';
+
+import {
+  RejectOrganizationCreationRequestDto,
+} from './dto/reject-organization-creation-request.dto';
+
+import {
+  RejectOrganizationCreationRequestResponseDto,
+} from './dto/reject-organization-creation-request-response.dto';
 
 @ApiTags('Moderation — Organization creation requests')
 @ApiBearerAuth('access-token')
@@ -128,5 +137,31 @@ export class OrganizationCreationRequestsController {
         user.sub,
         requestId,
       );
+  }
+
+  @Post(':requestId/reject')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Отклонение заявки на создание организации',
+  })
+  reject(
+    @CurrentUser()
+    user: AuthenticatedUser,
+
+    @Param(
+      'requestId',
+      ParseUUIDPipe,
+    )
+    requestId: string,
+
+    @Body()
+    dto: RejectOrganizationCreationRequestDto,
+  ): Promise<RejectOrganizationCreationRequestResponseDto> {
+    return this.service.reject(
+      user.sub,
+      requestId,
+      dto.reviewComment,
+    );
   }
 }

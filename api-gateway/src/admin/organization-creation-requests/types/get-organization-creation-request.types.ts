@@ -10,6 +10,7 @@ export type ModerationOrganizationCreationRequestKafkaItem =
   OrganizationCreationRequestKafkaItem & {
     applicantUserId: string;
     reviewedByUserId: string | null;
+    reviewStartedAt: string | null;
   };
 
 export type GetOrganizationCreationRequestKafkaResponse = {

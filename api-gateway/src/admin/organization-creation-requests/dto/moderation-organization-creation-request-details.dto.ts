@@ -8,4 +8,6 @@ export class ModerationOrganizationCreationRequestDetailsDto
   applicantUserId!: string;
 
   reviewedByUserId!: string | null;
+
+  reviewStartedAt!: string | null;
 }

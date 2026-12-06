@@ -16,6 +16,8 @@ export const ORGANIZATION_CREATION_REQUEST_PATTERNS = {
   GET_MODERATION_BY_ID: 'organization.creation_request.moderation.by_id',
 
   TAKE_IN_REVIEW: 'organization.creation_request.moderation.take_in_review',
+
+  REJECT: 'organization.creation_request.moderation.reject',
 } as const;
 
 export const ORGANIZATION_CREATION_REQUEST_RESPONSE_PATTERNS = [
@@ -36,4 +38,6 @@ export const ORGANIZATION_CREATION_REQUEST_RESPONSE_PATTERNS = [
   ORGANIZATION_CREATION_REQUEST_PATTERNS.GET_MODERATION_BY_ID,
   
   ORGANIZATION_CREATION_REQUEST_PATTERNS.TAKE_IN_REVIEW,
+
+  ORGANIZATION_CREATION_REQUEST_PATTERNS.REJECT,
 ] as const;

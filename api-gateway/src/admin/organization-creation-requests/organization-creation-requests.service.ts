@@ -44,6 +44,15 @@ import { TakeOrganizationCreationRequestInReviewKafkaResponse } from './types/ta
 import { TakeOrganizationCreationRequestInReviewPayload } from './types/take-organization-creation-request-in-review.types';
 import { TakeOrganizationCreationRequestInReviewResponseDto } from './dto/take-organization-creation-request-in-review-response.dto';
 
+import type {
+  RejectOrganizationCreationRequestKafkaResponse,
+  RejectOrganizationCreationRequestPayload,
+} from './types/reject-organization-creation-request.types';
+
+import {
+  RejectOrganizationCreationRequestResponseDto,
+} from './dto/reject-organization-creation-request-response.dto';
+
 @Injectable()
 export class OrganizationCreationRequestsService {
   constructor(
@@ -120,6 +129,31 @@ export class OrganizationCreationRequestsService {
         ORGANIZATION_CREATION_REQUEST_PATTERNS
           .TAKE_IN_REVIEW,
 
+        payload,
+      ),
+    );
+  }
+
+  async reject(
+    moderatorUserId: string,
+    requestId: string,
+    reviewComment: string,
+  ): Promise<RejectOrganizationCreationRequestResponseDto> {
+    const payload:
+      RejectOrganizationCreationRequestPayload = {
+        requestId,
+        moderatorUserId,
+        reviewComment,
+      };
+    
+    return firstValueFrom(
+      this.organizationKafkaService.send<
+        RejectOrganizationCreationRequestKafkaResponse,
+        RejectOrganizationCreationRequestPayload
+      >(
+        ORGANIZATION_CREATION_REQUEST_PATTERNS
+          .REJECT,
+      
         payload,
       ),
     );
