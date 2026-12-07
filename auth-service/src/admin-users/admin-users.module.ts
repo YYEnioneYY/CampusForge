@@ -4,6 +4,8 @@ import { RefreshTokenModule } from '../refresh-token/refresh-token.module';
 import { UsersModule } from '../users/users.module';
 import { AdminUsersService } from './admin-users.service';
 import { AccessRevocationModule } from 'src/access-revocation/access-revocation.module';
+import { AdminUsersController } from './admin-users.controller';
+
 @Module({
   imports: [
     PrismaModule,
@@ -13,5 +15,7 @@ import { AccessRevocationModule } from 'src/access-revocation/access-revocation.
   ],
   providers: [AdminUsersService],
   exports: [AdminUsersService],
+  controllers: [AdminUsersController],
 })
+
 export class AdminUsersModule {}

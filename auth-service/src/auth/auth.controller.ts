@@ -123,11 +123,6 @@ export class AuthController {
 
   // ADMIN routes
 
-  @MessagePattern(AUTH_PATTERNS.ADMIN_GET_USERS)
-  adminGetUsers(@Payload() dto: AdminGetUsersDto) {
-    return this.authService.adminGetUsers(dto);
-  }
-
   @MessagePattern(AUTH_PATTERNS.ADMIN_BLOCK_USER)
   adminBlockUser(@Payload() dto: AdminBlockUserDto) {
     return this.authService.adminBlockUser(dto);
