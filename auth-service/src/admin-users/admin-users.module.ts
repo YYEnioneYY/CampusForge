@@ -1,13 +1,18 @@
 import { Module } from '@nestjs/common';
-import { PrismaModule } from '../prisma/prisma.module';
-import { RefreshTokenModule } from '../refresh-token/refresh-token.module';
-import { UsersModule } from '../users/users.module';
-import { AdminUsersService } from './admin-users.service';
-import { AccessRevocationModule } from 'src/access-revocation/access-revocation.module';
-import { AdminUsersController } from './admin-users.controller';
 
+import { PrismaModule } from '../prisma/prisma.module';
+import { UsersModule } from 'src/users/users.module';
+import { RefreshTokenModule } from '../refresh-token/refresh-token.module';
+import { AccessRevocationModule } from 'src/access-revocation/access-revocation.module';
+
+// This module
+import { AdminUsersService } from './admin-users.service';
+import { AdminUsersController } from './admin-users.controller';
 import { AdminUsersRepository } from './admin-users.repository';
 import { AdminAccessPolicy } from './policies/admin-access.policy';
+
+// Use cases
+import { GetAdminUsersUseCase } from './use-cases/get-admin-users.use-case';
 
 @Module({
   imports: [
@@ -16,8 +21,16 @@ import { AdminAccessPolicy } from './policies/admin-access.policy';
     RefreshTokenModule,
     AccessRevocationModule,
   ],
-  providers: [AdminUsersService, AdminUsersRepository, AdminAccessPolicy],
+
+  providers: [
+    AdminUsersService, 
+    AdminUsersRepository, 
+    AdminAccessPolicy,
+    GetAdminUsersUseCase,
+  ],
+
   exports: [AdminUsersService],
+
   controllers: [AdminUsersController],
 })
 
