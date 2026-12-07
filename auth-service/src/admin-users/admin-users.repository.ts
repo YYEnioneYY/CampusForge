@@ -47,8 +47,7 @@ export class AdminUsersRepository {
   ) {
     return this.prisma.user.findUnique({
       where: {
-        id:
-          userId,
+        id: userId,
       },
 
       select: {
