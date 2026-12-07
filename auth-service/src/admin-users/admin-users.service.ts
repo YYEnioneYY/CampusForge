@@ -17,15 +17,6 @@ type UnblockUserInput = {
   targetUserId: string;
 };
 
-type GetUsersInput = {
-  actorUserId: string;
-  page?: number;
-  limit?: number;
-  search?: string;
-  status?: UserStatus;
-  role?: SystemRole;
-};
-
 type GetUserInput = {
   actorUserId: string;
   targetUserId: string;
@@ -50,18 +41,6 @@ export class AdminUsersService {
     private readonly refreshTokenService: RefreshTokenService,
     private readonly accessRevocationService: AccessRevocationService,
   ) {}
-
-  async getUsers(input: GetUsersInput) {
-    await this.assertActiveAdmin(input.actorUserId);
-
-    return this.usersService.getUsersPage({
-      page: input.page,
-      limit: input.limit,
-      search: input.search,
-      status: input.status,
-      role: input.role,
-    });
-  }
 
   async blockUser(input: BlockUserInput) {
     await this.assertActiveAdmin(input.actorUserId);

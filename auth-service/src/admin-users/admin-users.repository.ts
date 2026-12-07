@@ -38,8 +38,7 @@ export type AdminUserRecord =
 @Injectable()
 export class AdminUsersRepository {
   constructor(
-    private readonly prisma:
-      PrismaService,
+    private readonly prisma: PrismaService,
   ) {}
 
   async findActorAccessStateById(
