@@ -3,6 +3,7 @@ import { Transport, MicroserviceOptions } from '@nestjs/microservices';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
 import { rpcValidationExceptionFactory } from './common/rpc/rpc-validation-exception-factory';
+import { RpcAllExceptionsFilter } from './common/rpc/rpc-all-exceptions.filter';
 
 function getKafkaBrokers(): string[] {
   return (process.env.KAFKA_BROKERS ?? 'localhost:9092')
@@ -29,6 +30,8 @@ async function bootstrap() {
   );
 
   app.enableShutdownHooks();
+
+  app.useGlobalFilters(new RpcAllExceptionsFilter());
 
   app.useGlobalPipes(
     new ValidationPipe({
