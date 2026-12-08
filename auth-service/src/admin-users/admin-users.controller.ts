@@ -13,14 +13,17 @@ import {
 
 // Use cases
 import { GetAdminUsersUseCase } from './use-cases/get-admin-users.use-case';
+import { GetAdminUserUseCase } from './use-cases/get-admin-user.use-case';
 
 // Dto
 import { AdminGetUsersDto } from './dto/admin-get-users.dto';
+import { AdminGetUserDto } from './dto/admin-get-user.dto';
 
 @Controller()
 export class AdminUsersController {
   constructor(
     private readonly getAdminUsersUseCase: GetAdminUsersUseCase,
+    private readonly getAdminUserUseCase: GetAdminUserUseCase,
   ) {}
 
   @MessagePattern(AUTH_PATTERNS.ADMIN_GET_USERS)
@@ -29,5 +32,13 @@ export class AdminUsersController {
     dto: AdminGetUsersDto,
   ) {
     return this.getAdminUsersUseCase.execute(dto);
+  }
+
+  @MessagePattern(AUTH_PATTERNS.ADMIN_GET_USER)
+  getUser(
+    @Payload()
+    dto: AdminGetUserDto,
+  ) {
+    return this.getAdminUserUseCase.execute(dto);
   }
 }

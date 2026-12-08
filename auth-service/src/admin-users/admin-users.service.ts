@@ -17,11 +17,6 @@ type UnblockUserInput = {
   targetUserId: string;
 };
 
-type GetUserInput = {
-  actorUserId: string;
-  targetUserId: string;
-};
-
 type ChangeUserRoleInput = {
   actorUserId: string;
   targetUserId: string;
@@ -136,34 +131,6 @@ export class AdminUsersService {
   
     return {
       success: true,
-    };
-  }
-
-  async getUser(input: GetUserInput) {
-    await this.assertActiveAdmin(input.actorUserId);
-  
-    const user =
-      await this.usersService.findByIdForAdminAction(
-        input.targetUserId,
-      );
-  
-    if (!user) {
-      throwRpcError(
-        RpcErrorCode.USER_NOT_FOUND,
-        'User was not found',
-      );
-    }
-  
-    const activeSessionsCount =
-      await this.refreshTokenService.countActiveUserSessions(
-        user.id,
-      );
-  
-    return {
-      user: {
-        ...this.usersService.mapUserForAdminResponse(user),
-        activeSessionsCount,
-      },
     };
   }
 

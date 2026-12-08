@@ -131,4 +131,17 @@ export class AdminUsersRepository {
       users,
     };
   }
+
+  async findById(
+    userId: string,
+  ): Promise<AdminUserRecord | null> {
+    return this.prisma.user.findUnique({
+      where: {
+        id: userId,
+      },
+
+      select:
+        adminUserSelect,
+    });
+  }
 }
