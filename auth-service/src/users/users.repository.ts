@@ -51,14 +51,6 @@ type CreateUserRecordInput = {
   lastLoginAt: Date | null;
 };
 
-type FindUsersPageInput = {
-  page: number;
-  limit: number;
-  search?: string;
-  status?: UserStatus;
-  role?: SystemRole;
-};
-
 @Injectable()
 export class UsersRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -267,55 +259,6 @@ export class UsersRepository {
   }
 
   // Админские функции
-
-  async findUsersPage(input: FindUsersPageInput) {
-    const where: Prisma.UserWhereInput = {
-      ...(input.status !== undefined
-        ? {
-            status: input.status,
-          }
-        : {}),
-
-      ...(input.role !== undefined
-        ? {
-            systemRole: input.role,
-          }
-        : {}),
-
-      ...(input.search
-        ? {
-            email: {
-              contains: input.search,
-              mode: 'insensitive',
-            },
-          }
-        : {}),
-    };
-
-    const skip = (input.page - 1) * input.limit;
-
-    const [total, users] = await this.prisma.$transaction([
-      this.prisma.user.count({
-        where,
-      }),
-
-      this.prisma.user.findMany({
-        where,
-        orderBy: {
-          createdAt: 'desc',
-        },
-        skip,
-        take: input.limit,
-        select: adminUserSelect,
-      }),
-    ]);
-
-    return {
-      total,
-      users,
-    };
-  }
-
   async findByIdForAdminCheck(userId: string) {
     return this.prisma.user.findUnique({
       where: {

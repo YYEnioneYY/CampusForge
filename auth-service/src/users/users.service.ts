@@ -5,7 +5,6 @@ import {
   UserStatus,
 } from '../generated/prisma/client';
 import { CreateUserInput } from './types/create-user.input';
-import { GetUsersPageInput } from './types/get-users-page.input';
 import {
   AdminUserRecord,
   UsersRepository,
@@ -114,41 +113,6 @@ export class UsersService {
   }
 
   // Админские приколы
-  async getUsersPage(input: GetUsersPageInput) {
-    const safePage = Math.max(input.page ?? 1, 1);
-    const safeLimit = Math.min(
-      Math.max(input.limit ?? 20, 1),
-      100,
-    );
-
-    const normalizedSearch = input.search?.trim() || undefined;
-
-    const { total, users } =
-      await this.usersRepository.findUsersPage({
-        page: safePage,
-        limit: safeLimit,
-        search: normalizedSearch,
-        status: input.status,
-        role: input.role,
-      });
-
-    const totalPages = Math.ceil(total / safeLimit);
-
-    return {
-      items: users.map((user) =>
-        this.mapUserForAdminResponse(user),
-      ),
-
-      meta: {
-        page: safePage,
-        limit: safeLimit,
-        total,
-        totalPages,
-        hasNextPage: safePage < totalPages,
-        hasPreviousPage: safePage > 1,
-      },
-    };
-  }
 
   async findByIdForAdminCheck(userId: string) {
     return this.usersRepository.findByIdForAdminCheck(userId);
