@@ -5,6 +5,7 @@ import {
 import {
   Prisma,
   UserStatus,
+  SystemRole,
 } from '../generated/prisma/client';
 
 import {
@@ -146,21 +147,51 @@ export class AdminUsersRepository {
     });
   }
 
-  async updateStatusInTransaction(
+  async tryBlockInTransaction(
     userId: string,
-    status: UserStatus,
     transaction: Prisma.TransactionClient,
-  ): Promise<AdminUserRecord> {
-    return transaction.user.update({
+  ): Promise<boolean> {
+    const result =
+      await transaction.user.updateMany({
+        where: {
+          id: userId,
+
+          deletedAt: null,
+
+          status: {
+            not:
+              UserStatus.DELETED,
+          },
+
+          systemRole: {
+            not:
+              SystemRole.ADMIN,
+          },
+        },
+
+        data: {
+          status:
+            UserStatus.BLOCKED,
+        },
+      });
+
+    return result.count === 1;
+  }
+
+  async findBlockStateInTransaction(
+    userId: string,
+    transaction: Prisma.TransactionClient,
+  ) {
+    return transaction.user.findUnique({
       where: {
         id: userId,
       },
 
-      data: {
-        status,
+      select: {
+        systemRole: true,
+        status: true,
+        deletedAt: true,
       },
-
-      select: adminUserSelect,
     });
   }
 }

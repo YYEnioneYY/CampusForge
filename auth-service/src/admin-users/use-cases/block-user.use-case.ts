@@ -70,68 +70,55 @@ export class BlockUserUseCase {
       );
     }
 
-    const targetUser =
-      await this.repository.findById(
-        input.targetUserId,
-      );
-
-    if (
-      !targetUser ||
-      targetUser.deletedAt ||
-      targetUser.status ===
-        UserStatus.DELETED
-    ) {
-      throwRpcError(
-        RpcErrorCode.USER_NOT_FOUND,
-        'User was not found',
-      );
-    }
-
-    if (
-      targetUser.systemRole ===
-      SystemRole.ADMIN
-    ) {
-      throwRpcError(
-        RpcErrorCode.FORBIDDEN,
-        'You cannot block another admin',
-      );
-    }
-
     const blockedAt = new Date();
-
-    if (
-      targetUser.status ===
-      UserStatus.BLOCKED
-    ) {
-      await this.refreshTokenService
-        .revokeAllUserTokens(
-          targetUser.id,
-          blockedAt,
-        );
-
-      await this.accessRevocationService
-        .revokeUserAccessTokens(
-          targetUser.id,
-          blockedAt,
-        );
-
-      return {
-        success: true,
-      };
-    }
 
     await this.prisma.$transaction(
       async (transaction) => {
-        await this.repository
-          .updateStatusInTransaction(
-            targetUser.id,
-            UserStatus.BLOCKED,
+        const wasBlocked =
+          await this.repository.tryBlockInTransaction(
+            input.targetUserId,
             transaction,
           );
-
+        
+        if (!wasBlocked) {
+          const currentUser =
+            await this.repository
+              .findBlockStateInTransaction(
+                input.targetUserId,
+                transaction,
+              );
+            
+          if (
+            !currentUser ||
+            currentUser.deletedAt ||
+            currentUser.status ===
+              UserStatus.DELETED
+          ) {
+            throwRpcError(
+              RpcErrorCode.USER_NOT_FOUND,
+              'User was not found',
+            );
+          }
+        
+          if (
+            currentUser.systemRole ===
+            SystemRole.ADMIN
+          ) {
+            throwRpcError(
+              RpcErrorCode.FORBIDDEN,
+              'You cannot block another admin',
+            );
+          }
+        
+          throwRpcError(
+            RpcErrorCode.FORBIDDEN,
+            'User cannot be blocked in the current state',
+          );
+        }
+      
         await this.refreshTokenService
           .revokeAllUserTokensInTransaction(
-            targetUser.id,
+            input.targetUserId,
             blockedAt,
             transaction,
           );
@@ -139,7 +126,7 @@ export class BlockUserUseCase {
     );
 
     await this.accessRevocationService.revokeUserAccessTokens(
-      targetUser.id,
+      input.targetUserId,
       blockedAt,
     );
 
