@@ -14,16 +14,19 @@ import {
 // Use cases
 import { GetAdminUsersUseCase } from './use-cases/get-admin-users.use-case';
 import { GetAdminUserUseCase } from './use-cases/get-admin-user.use-case';
+import { BlockUserUseCase } from './use-cases/block-user.use-case';
 
 // Dto
 import { AdminGetUsersDto } from './dto/admin-get-users.dto';
 import { AdminGetUserDto } from './dto/admin-get-user.dto';
+import { AdminBlockUserDto } from './dto/admin-block-user.dto';
 
 @Controller()
 export class AdminUsersController {
   constructor(
     private readonly getAdminUsersUseCase: GetAdminUsersUseCase,
     private readonly getAdminUserUseCase: GetAdminUserUseCase,
+    private readonly blockUserUseCase: BlockUserUseCase,
   ) {}
 
   @MessagePattern(AUTH_PATTERNS.ADMIN_GET_USERS)
@@ -40,5 +43,13 @@ export class AdminUsersController {
     dto: AdminGetUserDto,
   ) {
     return this.getAdminUserUseCase.execute(dto);
+  }
+
+  @MessagePattern(AUTH_PATTERNS.ADMIN_BLOCK_USER)
+  blockUser(
+    @Payload()
+    dto: AdminBlockUserDto,
+  ) {
+    return this.blockUserUseCase.execute(dto);
   }
 }

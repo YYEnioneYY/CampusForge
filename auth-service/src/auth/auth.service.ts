@@ -20,7 +20,6 @@ import { RequestPasswordResetDto } from './dto/request-password-reset.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { MeDto } from './dto/me.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
-import { AdminBlockUserDto } from './dto/admin-block-user.dto';
 import { AdminUnblockUserDto } from './dto/admin-unblock-user.dto';
 import { DeleteAccountDto } from './dto/delete-account.dto';
 import { RequestAccountRestoreDto } from './dto/request-account-restore.dto';
@@ -822,12 +821,7 @@ export class AuthService {
     };
   }
 
-  async adminBlockUser(dto: AdminBlockUserDto) {
-    return this.adminUsersService.blockUser({
-      actorUserId: dto.actorUserId,
-      targetUserId: dto.targetUserId,
-    });
-  }
+  // adm
 
   async adminUnblockUser(
     dto: AdminUnblockUserDto,

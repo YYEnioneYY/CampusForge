@@ -14,6 +14,7 @@ import { AdminAccessPolicy } from './policies/admin-access.policy';
 // Use cases
 import { GetAdminUsersUseCase } from './use-cases/get-admin-users.use-case';
 import { GetAdminUserUseCase } from './use-cases/get-admin-user.use-case';
+import { BlockUserUseCase } from './use-cases/block-user.use-case';
 
 @Module({
   imports: [
@@ -29,6 +30,7 @@ import { GetAdminUserUseCase } from './use-cases/get-admin-user.use-case';
     AdminAccessPolicy,
     GetAdminUsersUseCase,
     GetAdminUserUseCase,
+    BlockUserUseCase,
   ],
 
   exports: [AdminUsersService],

@@ -7,11 +7,6 @@ import { RefreshTokenService } from '../refresh-token/refresh-token.service';
 import { RpcErrorCode } from '../common/rpc/rpc-error-code';
 import { throwRpcError } from '../common/rpc/throw-rpc-error';
 
-type BlockUserInput = {
-  actorUserId: string;
-  targetUserId: string;
-};
-
 type UnblockUserInput = {
   actorUserId: string;
   targetUserId: string;
@@ -36,68 +31,6 @@ export class AdminUsersService {
     private readonly refreshTokenService: RefreshTokenService,
     private readonly accessRevocationService: AccessRevocationService,
   ) {}
-
-  async blockUser(input: BlockUserInput) {
-    await this.assertActiveAdmin(input.actorUserId);
-
-    if (input.actorUserId === input.targetUserId) {
-      throwRpcError(
-        RpcErrorCode.FORBIDDEN,
-        'You cannot block yourself',
-      );
-    }
-
-    const targetUser = await this.usersService.findByIdForAdminAction(
-      input.targetUserId,
-    );
-
-    if (!targetUser || targetUser.deletedAt) {
-      throwRpcError(
-        RpcErrorCode.USER_NOT_FOUND,
-        'User was not found',
-      );
-    }
-
-    if (targetUser.systemRole === SystemRole.ADMIN) {
-      throwRpcError(
-        RpcErrorCode.FORBIDDEN,
-        'You cannot block another admin',
-      );
-    }
-
-    if (targetUser.status === UserStatus.BLOCKED) {
-      return {
-        success: true,
-      };
-    }
-
-    const now = new Date();
-
-    await this.prisma.$transaction(async (tx) => {
-      const updatedUser = await this.usersService.updateUserStatusInTransaction(
-        input.targetUserId,
-        UserStatus.BLOCKED,
-        tx,
-      );
-
-      await this.refreshTokenService.revokeAllUserTokensInTransaction(
-        input.targetUserId,
-        now,
-        tx,
-      );
-
-      return updatedUser;
-    });
-
-    await this.accessRevocationService.revokeUserAccessTokens(
-      input.targetUserId,
-      now,
-    );
-
-    return {
-      success: true,
-    };
-  }
 
   async unblockUser(input: UnblockUserInput) {
     await this.assertActiveAdmin(input.actorUserId);

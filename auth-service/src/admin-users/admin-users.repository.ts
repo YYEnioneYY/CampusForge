@@ -4,6 +4,7 @@ import {
 
 import {
   Prisma,
+  UserStatus,
 } from '../generated/prisma/client';
 
 import {
@@ -142,6 +143,24 @@ export class AdminUsersRepository {
 
       select:
         adminUserSelect,
+    });
+  }
+
+  async updateStatusInTransaction(
+    userId: string,
+    status: UserStatus,
+    transaction: Prisma.TransactionClient,
+  ): Promise<AdminUserRecord> {
+    return transaction.user.update({
+      where: {
+        id: userId,
+      },
+
+      data: {
+        status,
+      },
+
+      select: adminUserSelect,
     });
   }
 }

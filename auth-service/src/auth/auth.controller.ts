@@ -15,7 +15,6 @@ import { RequestPasswordResetDto } from './dto/request-password-reset.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { MeDto } from './dto/me.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
-import { AdminBlockUserDto } from './dto/admin-block-user.dto';
 import { AdminUnblockUserDto } from './dto/admin-unblock-user.dto';
 import { DeleteAccountDto } from './dto/delete-account.dto';
 import { RequestAccountRestoreDto } from './dto/request-account-restore.dto';
@@ -120,11 +119,6 @@ export class AuthController {
   }
 
   // ADMIN routes
-
-  @MessagePattern(AUTH_PATTERNS.ADMIN_BLOCK_USER)
-  adminBlockUser(@Payload() dto: AdminBlockUserDto) {
-    return this.authService.adminBlockUser(dto);
-  }
 
   @MessagePattern(AUTH_PATTERNS.ADMIN_UNBLOCK_USER)
   adminUnblockUser(@Payload() dto: AdminUnblockUserDto) {
