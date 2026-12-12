@@ -15,11 +15,13 @@ import {
 import { GetAdminUsersUseCase } from './use-cases/get-admin-users.use-case';
 import { GetAdminUserUseCase } from './use-cases/get-admin-user.use-case';
 import { BlockUserUseCase } from './use-cases/block-user.use-case';
+import { UnblockUserUseCase } from './use-cases/unblock-user.use-case';
 
 // Dto
 import { AdminGetUsersDto } from './dto/admin-get-users.dto';
 import { AdminGetUserDto } from './dto/admin-get-user.dto';
 import { AdminBlockUserDto } from './dto/admin-block-user.dto';
+import { AdminUnblockUserDto } from './dto/admin-unblock-user.dto';
 
 @Controller()
 export class AdminUsersController {
@@ -27,6 +29,7 @@ export class AdminUsersController {
     private readonly getAdminUsersUseCase: GetAdminUsersUseCase,
     private readonly getAdminUserUseCase: GetAdminUserUseCase,
     private readonly blockUserUseCase: BlockUserUseCase,
+    private readonly unblockUserUseCase: UnblockUserUseCase,
   ) {}
 
   @MessagePattern(AUTH_PATTERNS.ADMIN_GET_USERS)
@@ -51,5 +54,13 @@ export class AdminUsersController {
     dto: AdminBlockUserDto,
   ) {
     return this.blockUserUseCase.execute(dto);
+  }
+
+  @MessagePattern(AUTH_PATTERNS.ADMIN_UNBLOCK_USER)
+  unblockUser(
+    @Payload()
+    dto: AdminUnblockUserDto,
+  ) {
+    return this.unblockUserUseCase.execute(dto);
   }
 }

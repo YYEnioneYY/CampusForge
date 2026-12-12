@@ -194,4 +194,69 @@ export class AdminUsersRepository {
       },
     });
   }
+
+  async tryUnblock(
+    userId: string,
+  ): Promise<boolean> {
+    const pendingResult =
+      await this.prisma.user.updateMany({
+        where: {
+          id: userId,
+
+          status:
+            UserStatus.BLOCKED,
+
+          deletedAt: null,
+
+          emailVerifiedAt: null,
+        },
+
+        data: {
+          status:
+            UserStatus.PENDING,
+        },
+      });
+
+    if (pendingResult.count === 1) {
+      return true;
+    }
+
+    const activeResult =
+      await this.prisma.user.updateMany({
+        where: {
+          id: userId,
+
+          status:
+            UserStatus.BLOCKED,
+
+          deletedAt: null,
+
+          emailVerifiedAt: {
+            not: null,
+          },
+        },
+
+        data: {
+          status:
+            UserStatus.ACTIVE,
+        },
+      });
+
+    return activeResult.count === 1;
+  }
+
+  async findUnblockStateById(
+    userId: string,
+  ) {
+    return this.prisma.user.findUnique({
+      where: {
+        id: userId,
+      },
+    
+      select: {
+        status: true,
+        deletedAt: true,
+      },
+    });
+  }
 }
