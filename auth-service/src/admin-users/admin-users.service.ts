@@ -7,11 +7,6 @@ import { RefreshTokenService } from '../refresh-token/refresh-token.service';
 import { RpcErrorCode } from '../common/rpc/rpc-error-code';
 import { throwRpcError } from '../common/rpc/throw-rpc-error';
 
-type UnblockUserInput = {
-  actorUserId: string;
-  targetUserId: string;
-};
-
 type ChangeUserRoleInput = {
   actorUserId: string;
   targetUserId: string;
@@ -31,41 +26,6 @@ export class AdminUsersService {
     private readonly refreshTokenService: RefreshTokenService,
     private readonly accessRevocationService: AccessRevocationService,
   ) {}
-
-  async unblockUser(input: UnblockUserInput) {
-    await this.assertActiveAdmin(input.actorUserId);
-  
-    const targetUser =
-      await this.usersService.findByIdForAdminAction(
-        input.targetUserId,
-      );
-  
-    if (!targetUser || targetUser.deletedAt) {
-      throwRpcError(
-        RpcErrorCode.USER_NOT_FOUND,
-        'User was not found',
-      );
-    }
-  
-    if (targetUser.status !== UserStatus.BLOCKED) {
-      return {
-        success: true,
-      };
-    }
-  
-    const nextStatus = targetUser.emailVerifiedAt
-      ? UserStatus.ACTIVE
-      : UserStatus.PENDING;
-  
-    await this.usersService.updateUserStatus(
-      targetUser.id,
-      nextStatus,
-    );
-  
-    return {
-      success: true,
-    };
-  }
 
   async changeUserRole(
     input: ChangeUserRoleInput,
