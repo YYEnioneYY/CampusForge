@@ -20,7 +20,6 @@ import { RequestAccountRestoreDto } from './dto/request-account-restore.dto';
 import { ConfirmAccountRestoreDto } from './dto/confirm-account-restore.dto';
 import { RenameSessionDto } from './dto/rename-session.dto';
 import { TouchSessionDto } from './dto/touch-session.dto';
-import { AdminRevokeUserSessionsDto } from './dto/admin-revoke-user-sessions.dto';
 
 @Controller()
 export class AuthController {
@@ -114,12 +113,5 @@ export class AuthController {
   @MessagePattern(AUTH_PATTERNS.ACCOUNT_RESTORE_CONFIRM)
   confirmAccountRestore(@Payload() dto: ConfirmAccountRestoreDto) {
     return this.authService.confirmAccountRestore(dto);
-  }
-
-  // ADMIN routes
-
-  @MessagePattern(AUTH_PATTERNS.ADMIN_REVOKE_USER_SESSIONS)
-  adminRevokeUserSessions(@Payload() dto: AdminRevokeUserSessionsDto) {
-    return this.authService.adminRevokeUserSessions(dto);
   }
 }

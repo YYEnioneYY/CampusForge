@@ -110,36 +110,4 @@ export class UsersService {
       tx,
     );
   }
-
-  // Админские приколы
-
-  async findByIdForAdminCheck(userId: string) {
-    return this.usersRepository.findByIdForAdminCheck(userId);
-  }
-
-  async findByIdForAdminAction(userId: string) {
-    return this.usersRepository.findByIdForAdminAction(userId);
-  }
-
-  async updateUserStatusInTransaction(
-    userId: string,
-    status: UserStatus,
-    tx: Prisma.TransactionClient,
-  ) {
-    return this.usersRepository.updateUserStatusInTransaction(
-      userId, 
-      status, 
-      tx,
-    );
-  }
-
-  async updateUserStatus(
-    userId: string,
-    status: UserStatus,
-  ) {
-    return this.usersRepository.updateUserStatus(
-      userId,
-      status,
-    );
-  }
 }

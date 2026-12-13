@@ -39,10 +39,6 @@ const adminUserSelect = {
   updatedAt: true,
 } satisfies Prisma.UserSelect;
 
-export type AdminUserRecord = Prisma.UserGetPayload<{
-  select: typeof adminUserSelect;
-}>;
-
 type CreateUserRecordInput = {
   email: string;
   passwordHash: string;
@@ -255,80 +251,6 @@ export class UsersRepository {
         createdAt: true,
         updatedAt: true,
       },
-    });
-  }
-
-  // Админские функции
-  async findByIdForAdminCheck(userId: string) {
-    return this.prisma.user.findUnique({
-      where: {
-        id: userId,
-      },
-      select: {
-        id: true,
-        systemRole: true,
-        status: true,
-        deletedAt: true,
-      },
-    });
-  }
-
-  async findByIdForAdminAction(
-    userId: string,
-  ): Promise<AdminUserRecord | null> {
-    return this.prisma.user.findUnique({
-      where: {
-        id: userId,
-      },
-      select: adminUserSelect,
-    });
-  }
-
-  async updateUserRoleInTransaction(
-    userId: string,
-    systemRole: SystemRole,
-    tx: Prisma.TransactionClient,
-  ) {
-    return tx.user.update({
-      where: {
-        id: userId,
-      },
-      data: {
-        systemRole,
-      },
-      select: adminUserSelect,
-    });
-  }
-
-  // Универсальные способы для обновления статуса(без транзакции и с транзакцией)
-  async updateUserStatus(
-    userId: string,
-    status: UserStatus,
-  ) {
-    return this.prisma.user.update({
-      where: {
-        id: userId,
-      },
-      data: {
-        status,
-      },
-      select: adminUserSelect,
-    });
-  }
-
-  async updateUserStatusInTransaction(
-    userId: string,
-    status: UserStatus,
-    tx: Prisma.TransactionClient,
-  ): Promise<AdminUserRecord> {
-    return tx.user.update({
-      where: {
-        id: userId,
-      },
-      data: {
-        status,
-      },
-      select: adminUserSelect,
     });
   }
 }

@@ -25,7 +25,6 @@ import { RequestAccountRestoreDto } from './dto/request-account-restore.dto';
 import { ConfirmAccountRestoreDto } from './dto/confirm-account-restore.dto';
 import { RenameSessionDto } from './dto/rename-session.dto';
 import { TouchSessionDto } from './dto/touch-session.dto';
-import { AdminRevokeUserSessionsDto } from './dto/admin-revoke-user-sessions.dto';
 
 import { PasswordResetService } from '../password-reset/password-reset.service';
 import { UsersService } from '../users/users.service';
@@ -34,7 +33,6 @@ import { TokenService } from '../token/token.service';
 import { RefreshTokenService } from '../refresh-token/refresh-token.service';
 import { EmailVerificationService } from '../email-verification/email-verification.service';
 import { PasswordChangeService } from '../password-change/password-change.service';
-import { AdminUsersService } from '../admin-users/admin-users.service';
 import { AccessRevocationService } from '../access-revocation/access-revocation.service';
 import { AccountDeletionService } from 'src/account-deletion/account-deletion.service';
 import { AccountRestoreService } from '../account-restore/account-restore.service';
@@ -54,7 +52,6 @@ export class AuthService {
     private readonly emailVerificationService: EmailVerificationService,
     private readonly passwordResetService: PasswordResetService,
     private readonly passwordChangeService: PasswordChangeService,
-    private readonly adminUsersService: AdminUsersService,
     private readonly accessRevocationService: AccessRevocationService,
     private readonly accountDeletionService: AccountDeletionService,
     private readonly accountRestoreService: AccountRestoreService,
@@ -817,17 +814,6 @@ export class AuthService {
     return {
       success: true,
     };
-  }
-
-  // adm
-
-  async adminRevokeUserSessions(
-    dto: AdminRevokeUserSessionsDto,
-  ) {
-    return this.adminUsersService.revokeUserSessions({
-      actorUserId: dto.actorUserId,
-      targetUserId: dto.targetUserId,
-    });
   }
 
   private runInBackground(

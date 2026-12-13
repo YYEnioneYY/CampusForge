@@ -8,7 +8,6 @@ import { RefreshTokenModule } from '../refresh-token/refresh-token.module';
 import { EmailVerificationModule } from '../email-verification/email-verification.module';
 import { PasswordResetModule } from '../password-reset/password-reset.module';
 import { PasswordChangeModule } from '../password-change/password-change.module';
-import { AdminUsersModule } from '../admin-users/admin-users.module';
 import { AccessRevocationModule } from 'src/access-revocation/access-revocation.module';
 import { AccountDeletionModule } from '../account-deletion/account-deletion.module';
 import { AccountRestoreModule } from 'src/account-restore/account-restore.module';
@@ -24,7 +23,6 @@ import { ConsentModule } from 'src/consent/consent.module';
     EmailVerificationModule,
     PasswordResetModule,
     PasswordChangeModule,
-    AdminUsersModule,
     AccessRevocationModule,
     AccountDeletionModule,
     AccountRestoreModule,

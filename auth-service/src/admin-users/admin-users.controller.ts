@@ -17,6 +17,7 @@ import { GetAdminUserUseCase } from './use-cases/get-admin-user.use-case';
 import { BlockUserUseCase } from './use-cases/block-user.use-case';
 import { UnblockUserUseCase } from './use-cases/unblock-user.use-case';
 import { ChangeUserRoleUseCase } from './use-cases/change-user-role.use-case';
+import { RevokeUserSessionsUseCase } from './use-cases/revoke-user-sessions.use-case';
 
 // Dto
 import { AdminGetUsersDto } from './dto/admin-get-users.dto';
@@ -24,6 +25,7 @@ import { AdminGetUserDto } from './dto/admin-get-user.dto';
 import { AdminBlockUserDto } from './dto/admin-block-user.dto';
 import { AdminUnblockUserDto } from './dto/admin-unblock-user.dto';
 import { AdminChangeUserRoleDto } from './dto/admin-change-user-role.dto';
+import { AdminRevokeUserSessionsDto } from './dto/admin-revoke-user-sessions.dto';
 
 @Controller()
 export class AdminUsersController {
@@ -33,6 +35,7 @@ export class AdminUsersController {
     private readonly blockUserUseCase: BlockUserUseCase,
     private readonly unblockUserUseCase: UnblockUserUseCase,
     private readonly changeUserRoleUseCase: ChangeUserRoleUseCase,
+    private readonly revokeUserSessionsUseCase: RevokeUserSessionsUseCase,
   ) {}
 
   @MessagePattern(AUTH_PATTERNS.ADMIN_GET_USERS)
@@ -73,5 +76,13 @@ export class AdminUsersController {
     dto: AdminChangeUserRoleDto,
   ) {
     return this.changeUserRoleUseCase.execute(dto);
+  }
+
+  @MessagePattern(AUTH_PATTERNS.ADMIN_REVOKE_USER_SESSIONS)
+  revokeUserSessions(
+    @Payload()
+    dto: AdminRevokeUserSessionsDto,
+  ) {
+    return this.revokeUserSessionsUseCase.execute(dto);
   }
 }
