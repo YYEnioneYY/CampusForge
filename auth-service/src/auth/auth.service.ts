@@ -25,7 +25,6 @@ import { RequestAccountRestoreDto } from './dto/request-account-restore.dto';
 import { ConfirmAccountRestoreDto } from './dto/confirm-account-restore.dto';
 import { RenameSessionDto } from './dto/rename-session.dto';
 import { TouchSessionDto } from './dto/touch-session.dto';
-import { AdminChangeUserRoleDto } from './dto/admin-change-user-role.dto';
 import { AdminRevokeUserSessionsDto } from './dto/admin-revoke-user-sessions.dto';
 
 import { PasswordResetService } from '../password-reset/password-reset.service';
@@ -821,16 +820,6 @@ export class AuthService {
   }
 
   // adm
-
-  async adminChangeUserRole(
-    dto: AdminChangeUserRoleDto,
-  ) {
-    return this.adminUsersService.changeUserRole({
-      actorUserId: dto.actorUserId,
-      targetUserId: dto.targetUserId,
-      newRole: dto.newRole,
-    });
-  }
 
   async adminRevokeUserSessions(
     dto: AdminRevokeUserSessionsDto,

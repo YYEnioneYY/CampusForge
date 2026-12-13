@@ -16,6 +16,7 @@ import { GetAdminUsersUseCase } from './use-cases/get-admin-users.use-case';
 import { GetAdminUserUseCase } from './use-cases/get-admin-user.use-case';
 import { BlockUserUseCase } from './use-cases/block-user.use-case';
 import { UnblockUserUseCase } from './use-cases/unblock-user.use-case';
+import { ChangeUserRoleUseCase } from './use-cases/change-user-role.use-case';
 
 @Module({
   imports: [
@@ -33,6 +34,7 @@ import { UnblockUserUseCase } from './use-cases/unblock-user.use-case';
     GetAdminUserUseCase,
     BlockUserUseCase,
     UnblockUserUseCase,
+    ChangeUserRoleUseCase,
   ],
 
   exports: [AdminUsersService],

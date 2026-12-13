@@ -1,17 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { SystemRole, UserStatus } from '../generated/prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
 import { UsersService } from '../users/users.service';
 import { AccessRevocationService } from 'src/access-revocation/access-revocation.service';
 import { RefreshTokenService } from '../refresh-token/refresh-token.service';
 import { RpcErrorCode } from '../common/rpc/rpc-error-code';
 import { throwRpcError } from '../common/rpc/throw-rpc-error';
-
-type ChangeUserRoleInput = {
-  actorUserId: string;
-  targetUserId: string;
-  newRole: SystemRole;
-};
 
 type RevokeUserSessionsInput = {
   actorUserId: string;
@@ -21,79 +14,10 @@ type RevokeUserSessionsInput = {
 @Injectable()
 export class AdminUsersService {
   constructor(
-    private readonly prisma: PrismaService,
     private readonly usersService: UsersService,
     private readonly refreshTokenService: RefreshTokenService,
     private readonly accessRevocationService: AccessRevocationService,
   ) {}
-
-  async changeUserRole(
-    input: ChangeUserRoleInput,
-  ) {
-    await this.assertActiveAdmin(input.actorUserId);
-  
-    if (input.actorUserId === input.targetUserId) {
-      throwRpcError(
-        RpcErrorCode.FORBIDDEN,
-        'Administrator cannot change their own role',
-      );
-    }
-  
-    const targetUser =
-      await this.usersService.findByIdForAdminAction(
-        input.targetUserId,
-      );
-  
-    if (
-      !targetUser ||
-      targetUser.deletedAt ||
-      targetUser.status === UserStatus.DELETED
-    ) {
-      throwRpcError(
-        RpcErrorCode.USER_NOT_FOUND,
-        'User was not found',
-      );
-    }
-  
-    if (targetUser.systemRole === input.newRole) {
-      return {
-        success: true,
-      };
-    }
-  
-    const changedAt = new Date();
-  
-    const updatedUser =
-      await this.prisma.$transaction(async (tx) => {
-        const user =
-          await this.usersService.updateUserRoleInTransaction(
-            targetUser.id,
-            input.newRole,
-            tx,
-          );
-      
-        await this.refreshTokenService.revokeAllUserTokensInTransaction(
-          targetUser.id,
-          changedAt,
-          tx,
-        );
-      
-        return user;
-      });
-  
-    await this.accessRevocationService.revokeUserAccessTokens(
-      targetUser.id,
-      changedAt,
-    );
-  
-    return {
-      success: true,
-      user:
-        this.usersService.mapUserForAdminResponse(
-          updatedUser,
-        ),
-    };
-  }
 
   async revokeUserSessions(
     input: RevokeUserSessionsInput,

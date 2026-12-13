@@ -252,11 +252,37 @@ export class AdminUsersRepository {
       where: {
         id: userId,
       },
-    
+
       select: {
         status: true,
         deletedAt: true,
       },
     });
+  }
+
+  async trySetRoleInTransaction(
+    userId: string,
+    systemRole: SystemRole,
+    transaction: Prisma.TransactionClient,
+  ): Promise<boolean> {
+    const result =
+      await transaction.user.updateMany({
+        where: {
+          id: userId,
+        
+          deletedAt: null,
+        
+          status: {
+            not:
+              UserStatus.DELETED,
+          },
+        },
+      
+        data: {
+          systemRole,
+        },
+      });
+    
+    return result.count === 1;
   }
 }

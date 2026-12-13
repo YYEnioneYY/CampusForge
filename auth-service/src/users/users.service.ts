@@ -6,7 +6,6 @@ import {
 } from '../generated/prisma/client';
 import { CreateUserInput } from './types/create-user.input';
 import {
-  AdminUserRecord,
   UsersRepository,
 } from './users.repository';
 
@@ -142,32 +141,5 @@ export class UsersService {
       userId,
       status,
     );
-  }
-
-  async updateUserRoleInTransaction(
-    userId: string,
-    systemRole: SystemRole,
-    tx: Prisma.TransactionClient,
-  ) {
-    return this.usersRepository.updateUserRoleInTransaction(
-      userId,
-      systemRole,
-      tx,
-    );
-  }
-
-  mapUserForAdminResponse(user: AdminUserRecord) {
-    return {
-      id: user.id,
-      email: user.email,
-      role: user.systemRole,
-      status: user.status,
-      emailVerified: Boolean(user.emailVerifiedAt),
-      emailVerifiedAt: user.emailVerifiedAt,
-      lastLoginAt: user.lastLoginAt,
-      deletedAt: user.deletedAt,
-      createdAt: user.createdAt,
-      updatedAt: user.updatedAt,
-    };
   }
 }

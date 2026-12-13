@@ -20,7 +20,6 @@ import { RequestAccountRestoreDto } from './dto/request-account-restore.dto';
 import { ConfirmAccountRestoreDto } from './dto/confirm-account-restore.dto';
 import { RenameSessionDto } from './dto/rename-session.dto';
 import { TouchSessionDto } from './dto/touch-session.dto';
-import { AdminChangeUserRoleDto } from './dto/admin-change-user-role.dto';
 import { AdminRevokeUserSessionsDto } from './dto/admin-revoke-user-sessions.dto';
 
 @Controller()
@@ -118,11 +117,6 @@ export class AuthController {
   }
 
   // ADMIN routes
-
-  @MessagePattern(AUTH_PATTERNS.ADMIN_CHANGE_USER_ROLE)
-  adminChangeUserRole(@Payload() dto: AdminChangeUserRoleDto) {
-    return this.authService.adminChangeUserRole(dto);
-  }
 
   @MessagePattern(AUTH_PATTERNS.ADMIN_REVOKE_USER_SESSIONS)
   adminRevokeUserSessions(@Payload() dto: AdminRevokeUserSessionsDto) {
