@@ -20,6 +20,7 @@ import { AccountDeletionModule } from './account-deletion/account-deletion.modul
 import { AccountRestoreModule } from './account-restore/account-restore.module';
 import { OutboxModule } from './outbox/outbox.module';
 import { ConsentModule } from './consent/consent.module';
+import { AccessTokenModule } from './access-token/access-token.module';
 
 @Module({
   imports: [
@@ -45,6 +46,7 @@ import { ConsentModule } from './consent/consent.module';
     AccountRestoreModule,
     OutboxModule,
     ConsentModule,
+    AccessTokenModule,
   ],
 })
 export class AppModule {}

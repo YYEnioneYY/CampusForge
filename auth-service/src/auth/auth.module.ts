@@ -14,8 +14,13 @@ import { AccountRestoreModule } from 'src/account-restore/account-restore.module
 import { OutboxModule } from '../outbox/outbox.module';
 import { ConsentModule } from 'src/consent/consent.module';
 
+// Modules
+import { AccessTokenModule } from '../access-token/access-token.module';
+
 @Module({
   imports: [
+    AccessTokenModule,
+
     UsersModule,
     PasswordModule,
     TokenModule,

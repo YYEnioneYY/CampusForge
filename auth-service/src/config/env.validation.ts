@@ -97,6 +97,10 @@ class EnvironmentVariables {
   @IsString()
   @Matches(/^rediss?:\/\/.+/)
   REDIS_URL!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  JWT_ACCESS_KEY_ID!: string;
 }
 
 export function validateEnv(config: Record<string, unknown>) {

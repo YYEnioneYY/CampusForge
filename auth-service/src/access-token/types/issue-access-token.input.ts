@@ -1,0 +1,4 @@
+export type IssueAccessTokenInput = {
+  userId: string;
+  sessionId: string;
+};
