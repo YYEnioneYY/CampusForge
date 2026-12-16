@@ -26,6 +26,21 @@ enum UserStatus {
   @@map("user_status")
 }
 
+enum SessionRevocationReason {
+  LOGOUT
+  LOGOUT_ALL
+  ADMIN_REVOKED
+  PASSWORD_CHANGED
+  PASSWORD_RESET
+  ACCOUNT_BLOCKED
+  ACCOUNT_DELETED
+  ROLE_CHANGED
+  TOKEN_REUSE
+  DEVICE_REPLACED
+
+  @@map("session_revocation_reason")
+}
+
 enum ConsentType {
   PERSONALDATA  @map("personal_data")
 
@@ -83,6 +98,8 @@ model Session {
 
   expiresAt DateTime  @map("expires_at") @db.Timestamptz
   revokedAt DateTime? @map("revoked_at") @db.Timestamptz
+
+  revocationReason SessionRevocationReason? @map("revocation_reason")
 
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
