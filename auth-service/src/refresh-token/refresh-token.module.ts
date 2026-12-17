@@ -22,6 +22,10 @@ import {
   SessionRefreshTokenRepository,
 } from './session-refresh-token.repository';
 
+import {
+  SessionRefreshTokenCleanupJob,
+} from './jobs/session-refresh-token-cleanup.job';
+
 // Legacy
 
 import {
@@ -46,6 +50,7 @@ import {
     RefreshTokenConfig,
     SessionRefreshTokenRepository,
     SessionRefreshTokenService,
+    SessionRefreshTokenCleanupJob,
 
     // Legacy
     RefreshTokenService,

@@ -2,6 +2,10 @@ import {
   Injectable,
 } from '@nestjs/common';
 
+import {
+  PrismaService,
+} from '../prisma/prisma.service';
+
 import type {
   Prisma,
 } from '../generated/prisma/client';
@@ -12,6 +16,10 @@ import type {
 
 @Injectable()
 export class SessionRefreshTokenRepository {
+  constructor(
+    private readonly prisma: PrismaService,
+  ) {}
+
   async createInTransaction(
     input: CreateSessionRefreshTokenInput,
     transaction: Prisma.TransactionClient,
@@ -116,6 +124,25 @@ export class SessionRefreshTokenRepository {
           },
         });
 
+    return result.count;
+  }
+
+  async deleteExpiredBatch(
+    cutoff: Date,
+    limit: number,
+  ): Promise<number> {
+    const result =
+      await this.prisma.sessionRefreshToken
+        .deleteMany({
+          where: {
+            expiresAt: {
+              lte: cutoff,
+            },
+          },
+        
+          limit,
+        });
+      
     return result.count;
   }
 }
