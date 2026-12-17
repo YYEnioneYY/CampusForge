@@ -27,6 +27,10 @@ import type {
   IssuedRefreshToken,
 } from './types/issued-refresh-token.type';
 
+import type {
+  ConsumeRefreshTokenResult,
+} from './types/consume-refresh-token-result.type';
+
 @Injectable()
 export class SessionRefreshTokenService {
   constructor(
@@ -61,6 +65,56 @@ export class SessionRefreshTokenService {
     return {
       token,
       expiresAt,
+    };
+  }
+
+  async consumeInTransaction(
+    token: string,
+    transaction: Prisma.TransactionClient,
+  ): Promise<ConsumeRefreshTokenResult> {
+    if (
+      token.length !== 43 ||
+      !/^[A-Za-z0-9_-]+$/.test(token)
+    ) {
+      return {
+        status: 'INVALID',
+      };
+    }
+  
+    const tokenHash = this.hashToken(token);
+  
+    const now = new Date();
+  
+    const sessionId =
+      await this.repository.tryConsumeInTransaction(
+        tokenHash,
+        now,
+        transaction,
+      );
+    
+    if (sessionId) {
+      return {
+        status: 'CONSUMED',
+        sessionId,
+      };
+    }
+  
+    const usedSessionId =
+      await this.repository.findUsedSessionIdInTransaction(
+        tokenHash,
+        now,
+        transaction,
+      );
+    
+    if (usedSessionId) {
+      return {
+        status: 'REUSED',
+        sessionId: usedSessionId,
+      };
+    }
+  
+    return {
+      status: 'INVALID',
     };
   }
 

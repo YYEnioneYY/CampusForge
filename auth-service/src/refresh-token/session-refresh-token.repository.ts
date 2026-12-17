@@ -28,4 +28,65 @@ export class SessionRefreshTokenRepository {
       },
     });
   }
+
+  async tryConsumeInTransaction(
+    tokenHash: string,
+    now: Date,
+    transaction: Prisma.TransactionClient,
+  ): Promise<string | null> {
+    const [token] =
+      await transaction.sessionRefreshToken
+        .updateManyAndReturn({
+          where: {
+            tokenHash,
+
+            usedAt: null,
+            revokedAt: null,
+
+            expiresAt: {
+              gt: now,
+            },
+          },
+
+          data: {
+            usedAt: now,
+          },
+
+          select: {
+            sessionId: true,
+          },
+        });
+
+    return token?.sessionId ?? null;
+  }
+
+  async findUsedSessionIdInTransaction(
+    tokenHash: string,
+    now: Date,
+    transaction: Prisma.TransactionClient,
+  ): Promise<string | null> {
+    const token =
+      await transaction.sessionRefreshToken
+        .findUnique({
+          where: {
+            tokenHash,
+          
+            usedAt: {
+              not: null,
+            },
+          
+            revokedAt: null,
+          
+            expiresAt: {
+              gt: now,
+            },
+          },
+        
+          select: {
+            sessionId: true,
+          },
+        });
+      
+    return token?.sessionId ?? null;
+  }
 }
