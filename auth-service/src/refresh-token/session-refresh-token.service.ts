@@ -1,0 +1,108 @@
+import {
+  Injectable,
+} from '@nestjs/common';
+
+import {
+  createHmac,
+  randomBytes,
+} from 'node:crypto';
+
+import type {
+  Prisma,
+} from '../generated/prisma/client';
+
+import {
+  RefreshTokenConfig,
+} from './config/refresh-token.config';
+
+import {
+  SessionRefreshTokenRepository,
+} from './session-refresh-token.repository';
+
+import type {
+  IssueRefreshTokenInput,
+} from './types/issue-refresh-token.input';
+
+import type {
+  IssuedRefreshToken,
+} from './types/issued-refresh-token.type';
+
+@Injectable()
+export class SessionRefreshTokenService {
+  constructor(
+    private readonly repository: SessionRefreshTokenRepository,
+    private readonly config: RefreshTokenConfig,
+  ) {}
+
+  async issueInTransaction(
+    input: IssueRefreshTokenInput,
+    transaction: Prisma.TransactionClient,
+  ): Promise<IssuedRefreshToken> {
+    const now = Date.now();
+
+    const expiresAt = this.calculateExpiresAt(
+      now,
+      input.sessionExpiresAt,
+    );
+
+    const token = this.generateToken();
+
+    const tokenHash = this.hashToken(token);
+
+    await this.repository.createInTransaction(
+      {
+        sessionId: input.sessionId,
+        tokenHash,
+        expiresAt,
+      },
+      transaction,
+    );
+
+    return {
+      token,
+      expiresAt,
+    };
+  }
+
+  private generateToken(): string {
+    return randomBytes(32).toString('base64url');
+  }
+
+  private hashToken(
+    token: string,
+  ): string {
+    return createHmac(
+      'sha256',
+      this.config.hashSecret,
+    )
+      .update(token)
+      .digest('hex');
+  }
+
+  private calculateExpiresAt(
+    now: number,
+    sessionExpiresAt: Date,
+  ): Date {
+    const sessionExpiresAtMs =
+      sessionExpiresAt.getTime();
+
+    if (
+      !Number.isFinite(sessionExpiresAtMs) ||
+      sessionExpiresAtMs <= now
+    ) {
+      throw new Error(
+        'Cannot issue a refresh token for an expired session',
+      );
+    }
+
+    const tokenExpiresAt =
+      now + this.config.ttlSeconds * 1000;
+
+    return new Date(
+      Math.min(
+        tokenExpiresAt,
+        sessionExpiresAtMs,
+      ),
+    );
+  }
+}

@@ -1,12 +1,63 @@
-import { Module } from '@nestjs/common';
-import { PrismaModule } from '../prisma/prisma.module';
-import { RefreshTokenService } from './refresh-token.service';
-import { RefreshTokenCleanupService } from './refresh-token-cleanup/refresh-token-cleanup.service';
-import { RefreshTokenRepository } from './refresh-token.repository';
+import {
+  Module,
+} from '@nestjs/common';
+
+import {
+  ConfigModule,
+} from '@nestjs/config';
+
+import {
+  PrismaModule,
+} from '../prisma/prisma.module';
+
+import {
+  RefreshTokenConfig,
+} from './config/refresh-token.config';
+
+import {
+  SessionRefreshTokenService,
+} from './session-refresh-token.service';
+
+import {
+  SessionRefreshTokenRepository,
+} from './session-refresh-token.repository';
+
+// Legacy
+
+import {
+  RefreshTokenService,
+} from './refresh-token.service';
+
+import {
+  RefreshTokenRepository,
+} from './refresh-token.repository';
+
+import {
+  RefreshTokenCleanupService,
+} from './refresh-token-cleanup/refresh-token-cleanup.service';
 
 @Module({
-  imports: [PrismaModule],
-  providers: [RefreshTokenService, RefreshTokenRepository, RefreshTokenCleanupService],
-  exports: [RefreshTokenService],
+  imports: [
+    ConfigModule,
+    PrismaModule,
+  ],
+
+  providers: [
+    RefreshTokenConfig,
+    SessionRefreshTokenRepository,
+    SessionRefreshTokenService,
+
+    // Legacy
+    RefreshTokenService,
+    RefreshTokenRepository,
+    RefreshTokenCleanupService,
+  ],
+
+  exports: [
+    SessionRefreshTokenService,
+
+    // Legacy
+    RefreshTokenService,
+  ],
 })
 export class RefreshTokenModule {}

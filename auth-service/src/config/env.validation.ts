@@ -101,6 +101,9 @@ class EnvironmentVariables {
   @IsString()
   @IsNotEmpty()
   JWT_ACCESS_KEY_ID!: string;
+
+  @Matches(/^[1-9]\d*$/)
+  REFRESH_TOKEN_TTL_SECONDS!: string;
 }
 
 export function validateEnv(config: Record<string, unknown>) {
