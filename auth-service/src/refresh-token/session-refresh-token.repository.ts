@@ -70,23 +70,52 @@ export class SessionRefreshTokenRepository {
         .findUnique({
           where: {
             tokenHash,
-          
+
             usedAt: {
               not: null,
             },
-          
+
             revokedAt: null,
-          
+
             expiresAt: {
               gt: now,
             },
           },
-        
+
           select: {
             sessionId: true,
           },
         });
-      
+
     return token?.sessionId ?? null;
+  }
+
+  async revokeActiveForSessionsInTransaction(
+    sessionIds: string[],
+    revokedAt: Date,
+    transaction: Prisma.TransactionClient,
+  ): Promise<number> {
+    const result =
+      await transaction.sessionRefreshToken
+        .updateMany({
+          where: {
+            sessionId: {
+              in: sessionIds,
+            },
+
+            usedAt: null,
+            revokedAt: null,
+
+            expiresAt: {
+              gt: revokedAt,
+            },
+          },
+
+          data: {
+            revokedAt,
+          },
+        });
+
+    return result.count;
   }
 }

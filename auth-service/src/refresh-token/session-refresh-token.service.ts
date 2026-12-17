@@ -80,42 +80,59 @@ export class SessionRefreshTokenService {
         status: 'INVALID',
       };
     }
-  
+
     const tokenHash = this.hashToken(token);
-  
+
     const now = new Date();
-  
+
     const sessionId =
       await this.repository.tryConsumeInTransaction(
         tokenHash,
         now,
         transaction,
       );
-    
+
     if (sessionId) {
       return {
         status: 'CONSUMED',
         sessionId,
       };
     }
-  
+
     const usedSessionId =
       await this.repository.findUsedSessionIdInTransaction(
         tokenHash,
         now,
         transaction,
       );
-    
+
     if (usedSessionId) {
       return {
         status: 'REUSED',
         sessionId: usedSessionId,
       };
     }
-  
+
     return {
       status: 'INVALID',
     };
+  }
+
+  async revokeActiveForSessionsInTransaction(
+    sessionIds: string[],
+    revokedAt: Date,
+    transaction: Prisma.TransactionClient,
+  ): Promise<number> {
+    if (sessionIds.length === 0) {
+      return 0;
+    }
+  
+    return this.repository
+      .revokeActiveForSessionsInTransaction(
+        sessionIds,
+        revokedAt,
+        transaction,
+      );
   }
 
   private generateToken(): string {
