@@ -21,6 +21,7 @@ import { AccountRestoreModule } from './account-restore/account-restore.module';
 import { OutboxModule } from './outbox/outbox.module';
 import { ConsentModule } from './consent/consent.module';
 import { AccessTokenModule } from './access-token/access-token.module';
+import { SessionModule } from './session/session.module';
 
 @Module({
   imports: [
@@ -47,6 +48,7 @@ import { AccessTokenModule } from './access-token/access-token.module';
     OutboxModule,
     ConsentModule,
     AccessTokenModule,
+    SessionModule,
   ],
 })
 export class AppModule {}

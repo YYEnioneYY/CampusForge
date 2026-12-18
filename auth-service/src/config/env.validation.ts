@@ -104,6 +104,10 @@ class EnvironmentVariables {
 
   @Matches(/^[1-9]\d*$/)
   REFRESH_TOKEN_TTL_SECONDS!: string;
+
+  @IsOptional()
+  @Matches(/^[1-9]\d*$/)
+  SESSION_ABSOLUTE_TTL_SECONDS?: string;
 }
 
 export function validateEnv(config: Record<string, unknown>) {
