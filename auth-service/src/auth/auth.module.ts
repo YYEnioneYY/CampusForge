@@ -16,10 +16,12 @@ import { ConsentModule } from 'src/consent/consent.module';
 
 // Modules
 import { AccessTokenModule } from '../access-token/access-token.module';
+import { SessionModule } from '../session/session.module';
 
 @Module({
   imports: [
     AccessTokenModule,
+    SessionModule,
 
     UsersModule,
     PasswordModule,
