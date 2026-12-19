@@ -22,6 +22,11 @@ import type {
   ClaimedRevocationTask,
 } from './types/claimed-revocation-task.type';
 
+import {
+  ACCESS_REVOCATION_LOCK_SECONDS,
+  ACCESS_REVOCATION_RECHECK_SECONDS,
+} from './access-revocation.constants';
+
 @Injectable()
 export class AccessRevocationTaskRepository {
   constructor(
@@ -34,61 +39,106 @@ export class AccessRevocationTaskRepository {
     revokedAt: Date,
     expiresAt: Date,
     transaction: Prisma.TransactionClient,
-  ): Promise<string[]> {
+  ): Promise<ClaimedRevocationTask[]> {
     const ids = [...new Set(targetIds)];
 
     if (ids.length === 0) {
       return [];
     }
 
-    const tasks = await transaction
-      .accessRevocationTask
-      .createManyAndReturn({
-        data: ids.map((targetId) => ({
-          scope,
-          targetId,
-          revokedAt,
-          expiresAt,
-        })),
+    const lockId = randomUUID();
 
-        select: {
-          id: true,
-        },
-      });
+    const rows = Prisma.join(
+      ids.map(
+        (targetId) => Prisma.sql`
+          (
+            ${randomUUID()}::uuid,
+            ${targetId}::uuid
+          )
+        `,
+      ),
+    );
 
-    return tasks.map((task) => task.id);
+    return transaction
+      .$queryRaw<ClaimedRevocationTask[]>`
+        INSERT INTO "access_revocation_tasks" (
+          "id",
+          "scope",
+          "target_id",
+          "revoked_at",
+          "expires_at",
+          "attempts",
+          "locked_until",
+          "lock_id",
+          "created_at",
+          "updated_at"
+        )
+
+        SELECT
+          entry."id",
+
+          ${scope}::"access_revocation_scope",
+
+          entry."target_id",
+
+          ${revokedAt}::timestamptz,
+
+          ${expiresAt}::timestamptz,
+
+          1,
+
+          statement_timestamp() + (
+            ${ACCESS_REVOCATION_LOCK_SECONDS}::int
+            * INTERVAL '1 second'
+          ),
+
+          ${lockId}::uuid,
+
+          statement_timestamp(),
+
+          statement_timestamp()
+
+        FROM (
+          VALUES ${rows}
+        ) AS entry(
+          "id",
+          "target_id"
+        )
+
+        RETURNING
+          "id",
+          "scope",
+          "target_id" AS "targetId",
+          "revoked_at" AS "revokedAt",
+          "expires_at" AS "expiresAt",
+          "attempts",
+          "lock_id" AS "lockId"
+      `;
   }
 
   async claimBatch(
     batchSize: number,
     lockSeconds: number,
-    taskIds?: readonly string[],
+    reconcile = false,
   ): Promise<ClaimedRevocationTask[]> {
-    if (taskIds?.length === 0) {
-      return [];
-    }
-
     const lockId = randomUUID();
 
-    const idFilter = taskIds
+    const stateFilter = reconcile
       ? Prisma.sql`
-          AND task."id" IN (
-            ${Prisma.join(
-              taskIds.map(
-                (id) => Prisma.sql`${id}::uuid`,
-              ),
-            )}
-          )
+          task."completed_at" IS NOT NULL
         `
-      : Prisma.empty;
+      : Prisma.sql`
+          task."completed_at" IS NULL
+        `;
 
     return this.prisma
       .$queryRaw<ClaimedRevocationTask[]>`
         WITH candidates AS (
           SELECT task."id"
+
           FROM "access_revocation_tasks" AS task
 
-          WHERE task."completed_at" IS NULL
+          WHERE ${stateFilter}
 
             AND task."expires_at" > NOW()
 
@@ -98,8 +148,6 @@ export class AccessRevocationTaskRepository {
               task."locked_until" IS NULL
               OR task."locked_until" <= NOW()
             )
-
-            ${idFilter}
 
           ORDER BY
             task."available_at" ASC,
@@ -122,7 +170,13 @@ export class AccessRevocationTaskRepository {
               * INTERVAL '1 second'
             ),
 
-          "attempts" = task."attempts" + 1,
+          "attempts" = CASE
+            WHEN task."completed_at" IS NOT NULL
+              THEN 1
+            ELSE task."attempts" + 1
+          END,
+
+          "completed_at" = NULL,
 
           "updated_at" = NOW()
 
@@ -150,9 +204,18 @@ export class AccessRevocationTaskRepository {
 
       SET
         "completed_at" = NOW(),
+
+        "available_at" =
+          NOW() + (
+            ${ACCESS_REVOCATION_RECHECK_SECONDS}::int
+            * INTERVAL '1 second'
+          ),
+
         "locked_until" = NULL,
         "lock_id" = NULL,
+
         "last_error" = NULL,
+
         "updated_at" = NOW()
 
       WHERE "id" = ${taskId}::uuid
@@ -194,36 +257,6 @@ export class AccessRevocationTaskRepository {
     `;
 
     return count === 1;
-  }
-
-  async hasPending(
-    taskIds: readonly string[],
-  ): Promise<boolean> {
-    if (taskIds.length === 0) {
-      return false;
-    }
-
-    const task = await this.prisma
-      .accessRevocationTask
-      .findFirst({
-        where: {
-          id: {
-            in: [...taskIds],
-          },
-
-          completedAt: null,
-
-          expiresAt: {
-            gt: new Date(),
-          },
-        },
-
-        select: {
-          id: true,
-        },
-      });
-
-    return task !== null;
   }
 
   async deleteExpiredBatch(

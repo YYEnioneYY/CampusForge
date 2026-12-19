@@ -14,6 +14,10 @@ if current then
   end
 
   if tonumber(current) >= tonumber(ARGV[1]) then
+    if ttlMs > remainingMs then
+      return redis.call('PEXPIRE', KEYS[1], ttlMs)
+    end
+
     return 0
   end
 

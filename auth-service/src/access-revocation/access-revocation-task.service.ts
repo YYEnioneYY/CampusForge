@@ -15,6 +15,13 @@ import {
   AccessRevocationTaskRepository,
 } from './access-revocation-task.repository';
 
+import {
+  ACCESS_REVOCATION_BATCH_SIZE,
+  ACCESS_REVOCATION_LOCK_SECONDS,
+  ACCESS_REVOCATION_CLEANUP_BATCH_SIZE,
+  ACCESS_REVOCATION_MAX_RETRY_SECONDS,
+} from './access-revocation.constants';
+
 import type {
   ClaimedRevocationTask,
 } from './types/claimed-revocation-task.type';
@@ -25,9 +32,6 @@ export class AccessRevocationTaskService {
     AccessRevocationTaskService.name,
   );
 
-  private readonly batchSize = 20;
-  private readonly lockSeconds = 15;
-
   constructor(
     private readonly taskRepository:
       AccessRevocationTaskRepository,
@@ -36,81 +40,93 @@ export class AccessRevocationTaskService {
       AccessRevocationRepository,
   ) {}
 
+  async processCreated(
+    tasks: readonly ClaimedRevocationTask[],
+  ): Promise<boolean> {
+    let confirmed = true;
+
+    for (
+      let i = 0;
+      i < tasks.length;
+      i += ACCESS_REVOCATION_BATCH_SIZE
+    ) {
+      const batch = tasks.slice(
+        i,
+        i + ACCESS_REVOCATION_BATCH_SIZE,
+      );
+
+      const successful =
+        await this.processBatch(batch);
+
+      if (!successful) {
+        confirmed = false;
+      }
+    }
+
+    return confirmed;
+  }
+
   async processPending(): Promise<void> {
     const tasks =
       await this.taskRepository.claimBatch(
-        this.batchSize,
-        this.lockSeconds,
+        ACCESS_REVOCATION_BATCH_SIZE,
+        ACCESS_REVOCATION_LOCK_SECONDS,
       );
 
     await this.processBatch(tasks);
   }
 
-  async processCreated(
-    taskIds: readonly string[],
-  ): Promise<void> {
-    if (taskIds.length === 0) {
-      return;
-    }
-
-    for (
-      let i = 0;
-      i < taskIds.length;
-      i += this.batchSize
-    ) {
-      const ids = taskIds.slice(
-        i,
-        i + this.batchSize,
+  async reconcile(): Promise<void> {
+    const tasks =
+      await this.taskRepository.claimBatch(
+        ACCESS_REVOCATION_BATCH_SIZE,
+        ACCESS_REVOCATION_LOCK_SECONDS,
+        true,
       );
 
-      const tasks =
-        await this.taskRepository.claimBatch(
-          this.batchSize,
-          this.lockSeconds,
-          ids,
-        );
-
-      await this.processBatch(tasks);
-    }
-
-    const pending =
-      await this.taskRepository.hasPending(
-        taskIds,
-      );
-
-    if (pending) {
-      throw new Error(
-        'Access revocation is pending',
-      );
-    }
+    await this.processBatch(tasks);
   }
 
   async cleanupExpired(): Promise<number> {
     return this.taskRepository
-      .deleteExpiredBatch(500);
+      .deleteExpiredBatch(
+        ACCESS_REVOCATION_CLEANUP_BATCH_SIZE,
+      );
   }
 
   private async processBatch(
-    tasks: ClaimedRevocationTask[],
-  ): Promise<void> {
+    tasks: readonly ClaimedRevocationTask[],
+  ): Promise<boolean> {
     const results = await Promise.allSettled(
       tasks.map((task) =>
         this.processTask(task),
       ),
     );
 
-    for (const result of results) {
+    let confirmed = true;
+
+    for (const [index, result] of results.entries()) {
       if (result.status === 'rejected') {
         this.logger.error(
-          'Failed to persist access revocation task state',
+          `Revocation task ${tasks[index].id} failed`,
         );
+
+        confirmed = false;
+
+        continue;
+      }
+
+      if (!result.value) {
+        confirmed = false;
       }
     }
+
+    return confirmed;
   }
 
   private async processTask(
     task: ClaimedRevocationTask,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const ttlSeconds = Math.ceil(
       (
         task.expiresAt.getTime() -
@@ -119,7 +135,7 @@ export class AccessRevocationTaskService {
     );
 
     if (ttlSeconds <= 0) {
-      return;
+      return true;
     }
 
     try {
@@ -145,22 +161,34 @@ export class AccessRevocationTaskService {
         this.logger.warn(
           `Revocation task ${task.id} failed, retry in ${delaySeconds}s`,
         );
+      } else {
+        this.logger.warn(
+          `Revocation task ${task.id} lost its lock`,
+        );
       }
 
-      return;
+      return false;
     }
 
-    const completed =
-      await this.taskRepository.markCompleted(
-        task.id,
-        task.lockId,
-      );
+    try {
+      const completed =
+        await this.taskRepository.markCompleted(
+          task.id,
+          task.lockId,
+        );
 
-    if (!completed) {
-      this.logger.warn(
-        `Revocation task ${task.id} lost its lock`,
+      if (!completed) {
+        this.logger.warn(
+          `Revocation task ${task.id} lost its lock after Redis confirmation`,
+        );
+      }
+    } catch {
+      this.logger.error(
+        `Failed to persist Redis confirmation for task ${task.id}`,
       );
     }
+
+    return true;
   }
 
   private async applyRevocation(
@@ -208,7 +236,7 @@ export class AccessRevocationTaskService {
         Math.max(attempts - 1, 0),
         5,
       ),
-      30,
+      ACCESS_REVOCATION_MAX_RETRY_SECONDS,
     );
   }
 }

@@ -70,7 +70,7 @@ export class BlockUserUseCase {
       );
     }
 
-    const taskIds = await this.prisma.$transaction(
+    const revocationTasks = await this.prisma.$transaction(
       async (transaction) => {
         const wasBlocked =
           await this.repository.tryBlockInTransaction(
@@ -131,8 +131,7 @@ export class BlockUserUseCase {
       },
     );
 
-    await this.accessRevocationService
-      .processCreatedTasks(taskIds);
+    await this.accessRevocationService.processCreatedTasks(revocationTasks);
 
     return {
       success: true,

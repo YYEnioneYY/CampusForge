@@ -27,6 +27,18 @@ import {
   AccessRevocationTaskService,
 } from './access-revocation-task.service';
 
+import {
+  RpcErrorCode,
+} from '../common/rpc/rpc-error-code';
+
+import {
+  throwRpcError,
+} from '../common/rpc/throw-rpc-error';
+
+import type {
+  ClaimedRevocationTask,
+} from './types/claimed-revocation-task.type';
+
 @Injectable()
 export class AccessRevocationService {
   constructor(
@@ -47,7 +59,7 @@ export class AccessRevocationService {
     userId: string,
     revokedAt: Date,
     transaction: Prisma.TransactionClient,
-  ): Promise<string[]> {
+  ): Promise<ClaimedRevocationTask[]> {
     return this.taskRepository.createInTransaction(
       AccessRevocationScope.USER,
       [userId],
@@ -56,12 +68,12 @@ export class AccessRevocationService {
       transaction,
     );
   }
-
+  
   async enqueueSessionRevocationsInTransaction(
     sessionIds: readonly string[],
     revokedAt: Date,
     transaction: Prisma.TransactionClient,
-  ): Promise<string[]> {
+  ): Promise<ClaimedRevocationTask[]> {
     return this.taskRepository.createInTransaction(
       AccessRevocationScope.SESSION,
       sessionIds,
@@ -70,13 +82,21 @@ export class AccessRevocationService {
       transaction,
     );
   }
-
+  
   async processCreatedTasks(
-    taskIds: readonly string[],
+    tasks: readonly ClaimedRevocationTask[],
   ): Promise<void> {
-    await this.taskService.processCreated(
-      taskIds,
-    );
+    const confirmed =
+      await this.taskService.processCreated(
+        tasks,
+      );
+    
+    if (!confirmed) {
+      throwRpcError(
+        RpcErrorCode.ACCESS_REVOCATION_PENDING,
+        'The operation was committed, but access revocation is pending',
+      );
+    }
   }
 
   private getRevocationExpiresAt(

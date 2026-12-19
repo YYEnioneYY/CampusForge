@@ -11,6 +11,12 @@ import {
   AccessRevocationTaskService,
 } from '../access-revocation-task.service';
 
+import {
+  ACCESS_REVOCATION_PROCESS_INTERVAL_MS,
+  ACCESS_REVOCATION_CLEANUP_INTERVAL_MS,
+  ACCESS_REVOCATION_RECONCILE_INTERVAL_MS,
+} from '../access-revocation.constants';
+
 @Injectable()
 export class AccessRevocationJob {
   private readonly logger = new Logger(
@@ -18,6 +24,8 @@ export class AccessRevocationJob {
   );
 
   private processing = false;
+
+  private reconciling = false;
 
   private cleaning = false;
 
@@ -28,7 +36,7 @@ export class AccessRevocationJob {
 
   @Interval(
     'access-revocation-processing',
-    1_000,
+    ACCESS_REVOCATION_PROCESS_INTERVAL_MS,
   )
   async process(): Promise<void> {
     if (this.processing) {
@@ -49,8 +57,30 @@ export class AccessRevocationJob {
   }
 
   @Interval(
+    'access-revocation-reconciliation',
+    ACCESS_REVOCATION_RECONCILE_INTERVAL_MS,
+  )
+  async reconcile(): Promise<void> {
+    if (this.reconciling) {
+      return;
+    }
+
+    this.reconciling = true;
+
+    try {
+      await this.taskService.reconcile();
+    } catch {
+      this.logger.error(
+        'Failed to reconcile access revocation tasks',
+      );
+    } finally {
+      this.reconciling = false;
+    }
+  }
+
+  @Interval(
     'access-revocation-cleanup',
-    60_000,
+    ACCESS_REVOCATION_CLEANUP_INTERVAL_MS,
   )
   async cleanup(): Promise<void> {
     if (this.cleaning) {
