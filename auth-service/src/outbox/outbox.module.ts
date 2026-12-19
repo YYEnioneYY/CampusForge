@@ -15,7 +15,18 @@ import {
 } from './outbox.constants';
 import { OutboxService } from './outbox.service';
 import { OutboxRepository } from './outbox.repository';
-import { OutboxPublisher } from './outbox.publisher';
+
+import {
+  OutboxConfig,
+} from './config/outbox.config';
+
+import {
+  OutboxPublisherService,
+} from './outbox-publisher.service';
+
+import {
+  OutboxPublishJob,
+} from './jobs/outbox-publish.job';
 
 @Module({
   imports: [
@@ -76,11 +87,17 @@ import { OutboxPublisher } from './outbox.publisher';
   ],
 
   providers: [
-    OutboxService,
+    OutboxConfig,
+    
     OutboxRepository,
-    OutboxPublisher,
+    
+    OutboxService,
+    
+    OutboxPublisherService,
+    
+    OutboxPublishJob,
   ],
-
+  
   exports: [
     OutboxService,
   ],

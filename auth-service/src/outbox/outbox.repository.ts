@@ -1,38 +1,64 @@
 import { Injectable } from '@nestjs/common';
 
+import type {
+  Prisma,
+} from '../generated/prisma/client';
+
+import type {
+  CreateOutboxEventInput,
+} from './types/create-outbox-event.input';
+
+import type {
+  ClaimOutboxEventsInput,
+} from './types/claim-outbox-events.input';
+
+import type {
+  MarkOutboxEventPublishedInput,
+} from './types/mark-outbox-published.input';
+
+import type {
+  MarkOutboxEventFailedInput,
+} from './types/mark-outbox-failed.input';
+
 import {
   OutboxEventStatus,
 } from '../generated/prisma/client';
+
 import { PrismaService } from '../prisma/prisma.service';
 import type { ClaimedOutboxEvent } from './types/claimed-outbox-event.type';
-
-type ClaimOutboxEventsInput = {
-  workerId: string;
-  batchSize: number;
-  lockTimeoutSeconds: number;
-};
-
-type MarkOutboxEventPublishedInput = {
-  eventId: string;
-  workerId: string;
-};
-
-type MarkOutboxEventFailedInput = {
-  eventId: string;
-  workerId: string;
-
-  attempts: number;
-  maxAttempts: number;
-
-  nextAttemptAt: Date;
-  errorMessage: string;
-};
 
 @Injectable()
 export class OutboxRepository {
   constructor(
     private readonly prisma: PrismaService,
   ) {}
+
+  async createInTransaction(
+    transaction: Prisma.TransactionClient,
+    input: Required<CreateOutboxEventInput>,
+  ): Promise<{ id: string }> {
+    return transaction.outboxEvent.create({
+      data: {
+        topic: input.topic,
+      
+        eventType: input.eventType,
+      
+        eventVersion: input.eventVersion,
+      
+        aggregateType: input.aggregateType,
+      
+        aggregateId: input.aggregateId,
+      
+        partitionKey: input.partitionKey,
+      
+        payload: input.payload,
+      },
+    
+      select: {
+        id: true,
+      },
+    });
+  }
 
   async claimBatch(
     input: ClaimOutboxEventsInput,

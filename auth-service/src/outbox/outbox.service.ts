@@ -1,33 +1,42 @@
-import { Injectable } from '@nestjs/common';
+import {
+  Injectable,
+} from '@nestjs/common';
 
-import type { Prisma } from '../generated/prisma/client';
-import type { CreateOutboxEventInput } from './types/create-outbox-event.input';
+import type {
+  Prisma,
+} from '../generated/prisma/client';
+
+import {
+  OutboxRepository,
+} from './outbox.repository';
+
+import type {
+  CreateOutboxEventInput,
+} from './types/create-outbox-event.input';
 
 @Injectable()
 export class OutboxService {
+  constructor(
+    private readonly repository:
+      OutboxRepository,
+  ) {}
+
   async enqueue(
     transaction: Prisma.TransactionClient,
     input: CreateOutboxEventInput,
   ): Promise<{ id: string }> {
-    return transaction.outboxEvent.create({
-      data: {
-        topic: input.topic,
-        eventType: input.eventType,
-        eventVersion: input.eventVersion ?? 1,
+    return this.repository.createInTransaction(
+      transaction,
+      {
+        ...input,
 
-        aggregateType: input.aggregateType,
-        aggregateId: input.aggregateId,
+        eventVersion:
+          input.eventVersion ?? 1,
 
         partitionKey:
           input.partitionKey ??
           input.aggregateId,
-
-        payload: input.payload,
       },
-
-      select: {
-        id: true,
-      },
-    });
+    );
   }
 }
