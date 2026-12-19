@@ -6,6 +6,10 @@ import type {
   Prisma,
 } from '../generated/prisma/client';
 
+import {
+  PrismaService,
+} from '../prisma/prisma.service';
+
 import type {
   CreateSessionInput,
 } from './types/create-session.input';
@@ -22,8 +26,15 @@ import type {
   RevokeSessionsInput,
 } from './types/revoke-sessions.input';
 
+import type {
+  UserSessionRecord,
+} from './types/user-session.type';
+
 @Injectable()
 export class SessionRepository {
+  constructor(
+    private readonly prisma: PrismaService,
+  ) {}
 
   async createInTransaction(
     input: CreateSessionInput,
@@ -111,6 +122,54 @@ export class SessionRepository {
     });
   }
 
+  async findActiveUserSessions(
+    userId: string,
+    now: Date,
+  ): Promise<UserSessionRecord[]> {
+    return this.prisma.session.findMany({
+      where: this.activeSessionsWhere(
+        userId,
+        now,
+      ),
+
+      orderBy: [
+        {
+          lastSeenAt: 'desc',
+        },
+        {
+          id: 'asc',
+        },
+      ],
+
+      select: {
+        id: true,
+
+        deviceName: true,
+        sessionName: true,
+
+        ipAddress: true,
+        userAgent: true,
+
+        expiresAt: true,
+        lastSeenAt: true,
+        createdAt: true,
+      },
+    });
+  }
+
+  async countActiveUserSessions(
+    userId: string,
+    now: Date,
+  ): Promise<number> {
+    return this.prisma.session.count({
+      where: this.activeSessionsWhere(
+        userId,
+        now,
+      ),
+    });
+  }
+
+  // Приватные методы
   private getRevocationFilter(
     input: RevokeSessionsInput,
   ): Prisma.SessionWhereInput {
@@ -151,5 +210,37 @@ export class SessionRepository {
     throw new Error(
       'Invalid session revocation scope',
     );
+  }
+
+  private activeSessionsWhere(
+    userId: string,
+    now: Date,
+  ): Prisma.SessionWhereInput {
+    if (!userId) {
+      throw new Error(
+        'Missing user ID for session lookup',
+      );
+    }
+  
+    return {
+      userId,
+    
+      revokedAt: null,
+    
+      expiresAt: {
+        gt: now,
+      },
+    
+      refreshTokens: {
+        some: {
+          usedAt: null,
+          revokedAt: null,
+        
+          expiresAt: {
+            gt: now,
+          },
+        },
+      },
+    };
   }
 }

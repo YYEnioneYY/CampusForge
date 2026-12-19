@@ -30,6 +30,14 @@ import type {
   RevokeSessionsInput,
 } from './types/revoke-sessions.input';
 
+import type {
+  GetUserSessionsInput,
+} from './types/get-user-sessions.input';
+
+import type {
+  UserSessionResponse,
+} from './types/user-session.type';
+
 @Injectable()
 export class SessionService {
   constructor(
@@ -86,9 +94,37 @@ export class SessionService {
         input,
         transaction,
       );
-    
+
     return sessions.map(
       (session) => session.id,
+    );
+  }
+
+  async getUserSessions(
+    input: GetUserSessionsInput,
+  ): Promise<UserSessionResponse[]> {
+    const sessions =
+      await this.repository.findActiveUserSessions(
+        input.userId,
+        new Date(),
+      );
+
+    return sessions.map(
+      (session) => ({
+        ...session,
+
+        isCurrent:
+          session.id === input.currentSessionId,
+      }),
+    );
+  }
+
+  async countActiveUserSessions(
+    userId: string,
+  ): Promise<number> {
+    return this.repository.countActiveUserSessions(
+      userId,
+      new Date(),
     );
   }
 }
