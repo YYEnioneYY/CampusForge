@@ -1,15 +1,25 @@
 import {
   Injectable,
   Logger,
-  OnModuleDestroy,
+  OnApplicationShutdown,
   OnModuleInit,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { createClient } from 'redis';
+
+import {
+  ConfigService,
+} from '@nestjs/config';
+
+import {
+  createClient,
+} from 'redis';
+
+import {
+  SET_MAX_INTEGER_SCRIPT,
+} from './scripts/set-max-integer.script';
 
 @Injectable()
 export class RedisService
-  implements OnModuleInit, OnModuleDestroy
+  implements OnModuleInit, OnApplicationShutdown
 {
   private readonly logger = new Logger(
     RedisService.name,
@@ -20,91 +30,181 @@ export class RedisService
   >;
 
   constructor(
-    private readonly configService:
-      ConfigService,
+    configService: ConfigService,
   ) {
     this.client = createClient({
-      url:
-        this.configService.getOrThrow<string>(
-          'REDIS_URL',
-        ),
+      url: configService.getOrThrow<string>(
+        'REDIS_URL',
+      ),
 
       socket: {
         connectTimeout: 3_000,
       },
 
       disableOfflineQueue: true,
+
+      commandsQueueMaxLength: 1_000,
+
+      commandOptions: {
+        timeout: 1_000,
+      },
     });
 
-    this.client.on('error', (error: Error) => {
+    this.client.on('error', () => {
       this.logger.error(
-        'Redis client error',
-        error.stack,
+        'Redis connection error',
+      );
+    });
+
+    this.client.on('ready', () => {
+      this.logger.log(
+        'Redis is ready',
       );
     });
   }
 
   async onModuleInit(): Promise<void> {
-    if (!this.client.isOpen) {
-      await this.client.connect();
-    }
-  }
-
-  async onModuleDestroy(): Promise<void> {
-    if (this.client.isOpen) {
-      await this.client.quit();
-    }
-  }
-
-  get(
-    key: string,
-  ): Promise<string | null> {
-    return this.client.get(key);
-  }
-
-  mGet(
-    keys: string[],
-  ): Promise<Array<string | null>> {
-    if (keys.length === 0) {
-      return Promise.resolve([]);
-    }
-
-    return this.client.mGet(keys);
-  }
-
-  set(
-    key: string,
-    value: string,
-    ttlSeconds?: number,
-  ): Promise<string | null> {
-    if (ttlSeconds !== undefined) {
-      if (
-        !Number.isInteger(ttlSeconds) ||
-        ttlSeconds <= 0
-      ) {
-        throw new Error(
-          'Redis TTL must be a positive integer',
-        );
+    try {
+      await this.withTimeout(
+        this.client.connect(),
+        10_000,
+      );
+    } catch {
+      if (this.client.isOpen) {
+        this.client.destroy();
       }
 
-      return this.client.set(
+      throw new Error(
+        'Redis initialization failed',
+      );
+    }
+  }
+
+  onApplicationShutdown(): void {
+    if (this.client.isOpen) {
+      this.client.destroy();
+    }
+  }
+
+  async set(
+    key: string,
+    value: string,
+    ttlSeconds: number,
+  ): Promise<void> {
+    if (
+      !Number.isSafeInteger(ttlSeconds) ||
+      ttlSeconds <= 0
+    ) {
+      throw new Error(
+        'Redis TTL must be a positive integer',
+      );
+    }
+
+    if (!this.client.isReady) {
+      throw new Error(
+        'Redis is unavailable',
+      );
+    }
+
+    const result = await this.withTimeout(
+      this.client.set(
         key,
         value,
         {
           EX: ttlSeconds,
         },
+      ),
+      1_000,
+    );
+
+    if (result !== 'OK') {
+      throw new Error(
+        'Redis SET was not confirmed',
       );
     }
-
-    return this.client.set(
-      key,
-      value,
-    );
   }
 
-  delete(
+  async setMaxInteger(
     key: string,
-  ): Promise<number> {
-    return this.client.del(key);
+    value: number,
+    ttlSeconds: number,
+  ): Promise<void> {
+    if (
+      !Number.isSafeInteger(value) ||
+      value < 0
+    ) {
+      throw new Error(
+        'Redis value must be a non-negative integer',
+      );
+    }
+  
+    if (
+      !Number.isSafeInteger(ttlSeconds) ||
+      ttlSeconds <= 0 ||
+      !Number.isSafeInteger(ttlSeconds * 1000)
+    ) {
+      throw new Error(
+        'Invalid Redis TTL',
+      );
+    }
+  
+    if (!this.client.isReady) {
+      throw new Error(
+        'Redis is unavailable',
+      );
+    }
+  
+    const result = await this.withTimeout(
+      this.client.eval(
+        SET_MAX_INTEGER_SCRIPT,
+        {
+          keys: [
+            key,
+          ],
+        
+          arguments: [
+            value.toString(),
+            (ttlSeconds * 1000).toString(),
+          ],
+        },
+      ),
+      1_000,
+    );
+  
+    if (result !== 0 && result !== 1) {
+      throw new Error(
+        'Unexpected Redis script result',
+      );
+    }
+  }
+
+  private async withTimeout<T>(
+    operation: Promise<T>,
+    timeoutMs: number,
+  ): Promise<T> {
+    let timer:
+      | ReturnType<typeof setTimeout>
+      | undefined;
+
+    const timeout = new Promise<never>(
+      (_, reject) => {
+        timer = setTimeout(() => {
+          reject(
+            new Error(
+              'Redis operation timed out',
+            ),
+          );
+        }, timeoutMs);
+      },
+    );
+
+    try {
+      return await Promise.race([
+        operation,
+        timeout,
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
   }
 }

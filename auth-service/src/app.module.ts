@@ -14,7 +14,6 @@ import { PasswordResetModule } from './password-reset/password-reset.module';
 import { validateEnv } from './config/env.validation';
 import { PasswordChangeModule } from './password-change/password-change.module';
 import { AdminUsersModule } from './admin-users/admin-users.module';
-import { RedisModule } from './redis/redis.module';
 import { AccessRevocationModule } from './access-revocation/access-revocation.module';
 import { AccountDeletionModule } from './account-deletion/account-deletion.module';
 import { AccountRestoreModule } from './account-restore/account-restore.module';
@@ -41,7 +40,6 @@ import { SessionModule } from './session/session.module';
     PasswordResetModule,
     PasswordChangeModule,
     AdminUsersModule,
-    RedisModule,
     AccessRevocationModule,
     AccountDeletionModule,
     AccountRestoreModule,
