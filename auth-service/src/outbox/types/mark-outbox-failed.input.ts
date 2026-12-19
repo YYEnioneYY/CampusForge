@@ -3,11 +3,9 @@ export type MarkOutboxEventFailedInput = {
 
   workerId: string;
 
-  attempts: number;
-
   maxAttempts: number;
 
-  nextAttemptAt: Date;
+  delaySeconds: number;
 
   errorMessage: string;
 };

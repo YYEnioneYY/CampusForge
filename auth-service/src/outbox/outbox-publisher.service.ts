@@ -13,11 +13,17 @@ import {
 } from 'node:crypto';
 
 import {
+  performance,
+} from 'node:perf_hooks';
+
+import {
   lastValueFrom,
+  timeout,
 } from 'rxjs';
 
 import {
   OUTBOX_KAFKA_CLIENT,
+  OUTBOX_PUBLISH_TIMEOUT_MS,
 } from './outbox.constants';
 
 import {
@@ -50,52 +56,122 @@ export class OutboxPublisherService {
   ) {}
 
   async publishBatch(): Promise<void> {
-    const workerId = randomUUID();
+    const {
+      batchSize,
+      concurrency,
+      lockTimeoutSeconds,
+      maxAttempts,
+    } = this.config;
 
-    const events =
-      await this.repository.claimBatch({
-        workerId,
-
-        batchSize:
-          this.config.batchSize,
-
-        lockTimeoutSeconds:
-          this.config.lockTimeoutSeconds,
-      });
-
-    for (const event of events) {
-      await this.publishEvent(
-        event,
-        workerId,
+    const dead =
+      await this.repository.recoverExpired(
+        batchSize,
+        maxAttempts,
       );
+
+    if (dead > 0) {
+      this.logger.error(
+        `Expired outbox events moved to DEAD: ${dead}`,
+      );
+    }
+
+    let remaining = batchSize;
+
+    while (remaining > 0) {
+      const size = Math.min(
+        remaining,
+        concurrency,
+      );
+
+      const workerId = randomUUID();
+
+      const started = performance.now();
+
+      const events =
+        await this.repository.claimBatch({
+          workerId,
+          batchSize: size,
+          lockTimeoutSeconds,
+        });
+
+      if (events.length === 0) {
+        return;
+      }
+
+      const remainingLockMs =
+        lockTimeoutSeconds * 1000 -
+        (performance.now() - started);
+
+      if (remainingLockMs <= 1000) {
+        this.logger.warn(
+          'Outbox claim took too long, waiting for lease recovery',
+        );
+
+        return;
+      }
+
+      const timeoutMs = Math.min(
+        OUTBOX_PUBLISH_TIMEOUT_MS,
+        Math.floor(remainingLockMs / 2),
+      );
+
+      const results = await Promise.allSettled(
+        events.map((event) =>
+          this.publishEvent(
+            event,
+            workerId,
+            timeoutMs,
+          ),
+        ),
+      );
+
+      for (const [index, result] of results.entries()) {
+        if (result.status === 'rejected') {
+          this.logger.error(
+            `Unhandled outbox failure: ${events[index].id}`,
+          );
+        }
+      }
+
+      remaining -= events.length;
+
+      if (events.length < size) {
+        return;
+      }
     }
   }
 
   private async publishEvent(
     event: ClaimedOutboxEvent,
     workerId: string,
+    timeoutMs: number,
   ): Promise<void> {
     try {
       await lastValueFrom(
-        this.kafkaClient.emit(
-          event.topic,
-          {
-            key: event.partitionKey,
+        this.kafkaClient
+          .emit(
+            event.topic,
+            {
+              key: event.partitionKey,
 
-            value: event.payload,
+              value: event.payload,
 
-            headers: {
-              'x-event-id':
-                event.id,
+              headers: {
+                'x-event-id': event.id,
 
-              'x-event-type':
-                event.eventType,
+                'x-event-type':
+                  event.eventType,
 
-              'x-event-version':
-                String(event.eventVersion),
+                'x-event-version':
+                  String(event.eventVersion),
+              },
             },
-          },
-        ),
+          )
+          .pipe(
+            timeout({
+              first: timeoutMs,
+            }),
+          ),
       );
     } catch (error) {
       await this.handlePublishFailure(
@@ -142,45 +218,39 @@ export class OutboxPublisherService {
       this.getRetryDelaySeconds(
         event.attempts,
       );
-
-    const nextAttemptAt = new Date(
-      Date.now() + delaySeconds * 1000,
-    );
-
+    
     try {
       const result =
         await this.repository.markFailed({
           eventId: event.id,
-
+        
           workerId,
-
-          attempts: event.attempts,
-
+        
           maxAttempts:
             this.config.maxAttempts,
-
-          nextAttemptAt,
-
+        
+          delaySeconds,
+        
           errorMessage:
             this.getErrorMessage(error),
         });
-
+      
       if (!result.updated) {
         this.logger.warn(
           `Outbox event ${event.id} lost its lock`,
         );
-
+      
         return;
       }
-
+    
       if (result.dead) {
         this.logger.error(
           `Outbox event ${event.id} moved to DEAD after ${event.attempts} attempts`,
         );
-
+      
         return;
       }
-
+    
       this.logger.warn(
         `Failed to publish ${event.id}, retry in ${delaySeconds}s`,
       );

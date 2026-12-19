@@ -1,4 +1,14 @@
 export const OUTBOX_KAFKA_CLIENT =
   'OUTBOX_KAFKA_CLIENT';
 
-export const OUTBOX_PUBLISH_INTERVAL_MS = 1_000;
+export const OUTBOX_PUBLISH_INTERVAL_MS =
+  1_000;
+
+export const OUTBOX_CLEANUP_INTERVAL_MS =
+  60_000;
+
+export const OUTBOX_CLEANUP_BATCH_SIZE =
+  500;
+
+export const OUTBOX_PUBLISH_TIMEOUT_MS =
+  15_000;

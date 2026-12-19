@@ -28,6 +28,10 @@ import {
   OutboxPublishJob,
 } from './jobs/outbox-publish.job';
 
+import {
+  OutboxCleanupJob,
+} from './jobs/outbox-cleanup.job';
+
 @Module({
   imports: [
     PrismaModule,
@@ -88,16 +92,18 @@ import {
 
   providers: [
     OutboxConfig,
-    
+
     OutboxRepository,
-    
+
     OutboxService,
-    
+
     OutboxPublisherService,
-    
+
     OutboxPublishJob,
+
+    OutboxCleanupJob,
   ],
-  
+
   exports: [
     OutboxService,
   ],

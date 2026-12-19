@@ -243,6 +243,8 @@ model UserConsents {
 model OutboxEvent {
   id String @id @default(uuid()) @db.Uuid
 
+  sequenceNo BigInt @unique @default(autoincrement()) @map("sequence_no")
+
   topic        String @db.VarChar(255)
   eventType    String @map("event_type") @db.VarChar(150)
   eventVersion Int    @default(1) @map("event_version")
@@ -258,6 +260,7 @@ model OutboxEvent {
 
   availableAt DateTime  @default(now()) @map("available_at") @db.Timestamptz(3)
   lockedAt    DateTime? @map("locked_at") @db.Timestamptz(3)
+  lockedUntil DateTime? @map("locked_until") @db.Timestamptz(3)
   lockedBy    String?   @map("locked_by") @db.VarChar(100)
 
   publishedAt DateTime? @map("published_at") @db.Timestamptz(3)
@@ -271,6 +274,12 @@ model OutboxEvent {
   @@index([aggregateType, aggregateId], map: "outbox_events_aggregate_idx")
 
   @@index([lockedAt], map: "outbox_events_locked_at_idx")
+
+  @@index([aggregateType, aggregateId, sequenceNo], map: "outbox_events_aggregate_sequence_idx")
+
+  @@index([status, lockedUntil], map: "outbox_events_status_locked_until_idx")
+  
+  @@index([status, publishedAt, id], map: "outbox_events_cleanup_idx")
 
   @@map("outbox_events")
 }

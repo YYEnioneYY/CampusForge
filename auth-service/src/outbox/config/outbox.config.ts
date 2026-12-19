@@ -16,6 +16,12 @@ export class OutboxConfig {
 
   readonly enabled: boolean;
 
+  readonly concurrency: number;
+
+  readonly cleanupEnabled: boolean;
+
+  readonly retentionDays: number;
+
   constructor(
     private readonly configService: ConfigService,
   ) {
@@ -42,6 +48,30 @@ export class OutboxConfig {
         'OUTBOX_PUBLISHER_ENABLED',
         true,
       );
+
+    this.concurrency =
+      this.getPositiveInteger(
+        'OUTBOX_PUBLISH_CONCURRENCY',
+        4,
+      );
+    
+    this.cleanupEnabled =
+      this.getBoolean(
+        'OUTBOX_CLEANUP_ENABLED',
+        false,
+      );
+    
+    this.retentionDays =
+      this.getPositiveInteger(
+        'OUTBOX_RETENTION_DAYS',
+        14,
+      );
+    
+    if (this.lockTimeoutSeconds < 3) {
+      throw new Error(
+        'OUTBOX_LOCK_TIMEOUT_SECONDS must be at least 3',
+      );
+    }
   }
 
   private getPositiveInteger(
