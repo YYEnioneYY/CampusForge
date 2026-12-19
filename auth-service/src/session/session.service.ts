@@ -26,6 +26,10 @@ import type {
   LockedSession,
 } from './types/locked-session.type';
 
+import type {
+  RevokeSessionsInput,
+} from './types/revoke-sessions.input';
+
 @Injectable()
 export class SessionService {
   constructor(
@@ -62,14 +66,29 @@ export class SessionService {
           sessionId,
           transaction,
         );
-      
+
     if (
       !session ||
       session.expiresAt.getTime() <= Date.now()
     ) {
       return null;
     }
-  
+
     return session;
+  }
+
+  async revokeInTransaction(
+    input: RevokeSessionsInput,
+    transaction: Prisma.TransactionClient,
+  ): Promise<string[]> {
+    const sessions =
+      await this.repository.revokeActiveInTransaction(
+        input,
+        transaction,
+      );
+    
+    return sessions.map(
+      (session) => session.id,
+    );
   }
 }
