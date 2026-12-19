@@ -70,9 +70,7 @@ export class BlockUserUseCase {
       );
     }
 
-    const blockedAt = new Date();
-
-    await this.prisma.$transaction(
+    const taskIds = await this.prisma.$transaction(
       async (transaction) => {
         const wasBlocked =
           await this.repository.tryBlockInTransaction(
@@ -91,8 +89,7 @@ export class BlockUserUseCase {
           if (
             !currentUser ||
             currentUser.deletedAt ||
-            currentUser.status ===
-              UserStatus.DELETED
+            currentUser.status === UserStatus.DELETED
           ) {
             throwRpcError(
               RpcErrorCode.USER_NOT_FOUND,
@@ -116,8 +113,17 @@ export class BlockUserUseCase {
           );
         }
       
+        const blockedAt = new Date();
+      
         await this.refreshTokenService
           .revokeAllUserTokensInTransaction(
+            input.targetUserId,
+            blockedAt,
+            transaction,
+          );
+        
+        return this.accessRevocationService
+          .enqueueUserRevocationInTransaction(
             input.targetUserId,
             blockedAt,
             transaction,
@@ -125,10 +131,8 @@ export class BlockUserUseCase {
       },
     );
 
-    await this.accessRevocationService.revokeUserAccessTokens(
-      input.targetUserId,
-      blockedAt,
-    );
+    await this.accessRevocationService
+      .processCreatedTasks(taskIds);
 
     return {
       success: true,

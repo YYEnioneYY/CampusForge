@@ -274,3 +274,40 @@ model OutboxEvent {
 
   @@map("outbox_events")
 }
+
+enum AccessRevocationScope {
+  USER
+  SESSION
+
+  @@map("access_revocation_scope")
+}
+
+model AccessRevocationTask {
+  id String @id @default(uuid()) @db.Uuid
+
+  scope AccessRevocationScope
+
+  targetId String @map("target_id") @db.Uuid
+
+  revokedAt DateTime @map("revoked_at") @db.Timestamptz(3)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+
+  attempts Int @default(0)
+
+  availableAt DateTime @default(now()) @map("available_at") @db.Timestamptz(3)
+
+  lockedUntil DateTime? @map("locked_until") @db.Timestamptz(3)
+  lockId      String?   @map("lock_id") @db.Uuid
+
+  completedAt DateTime? @map("completed_at") @db.Timestamptz(3)
+
+  lastError String? @map("last_error") @db.VarChar(500)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([completedAt, availableAt])
+  @@index([expiresAt])
+
+  @@map("access_revocation_tasks")
+}

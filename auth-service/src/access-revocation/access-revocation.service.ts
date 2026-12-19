@@ -1,32 +1,154 @@
-import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { RedisService } from '../redis/redis.service';
+import {
+  Inject,
+  Injectable,
+} from '@nestjs/common';
+
+import {
+  ACCESS_TOKEN_TTL_SECONDS,
+} from '../access-token/access-token.module';
+
+import {
+  AccessRevocationRepository,
+} from './access-revocation.repository';
+
+import {
+  AccessRevocationScope,
+} from '../generated/prisma/client';
+
+import type {
+  Prisma,
+} from '../generated/prisma/client';
+
+import {
+  AccessRevocationTaskRepository,
+} from './access-revocation-task.repository';
+
+import {
+  AccessRevocationTaskService,
+} from './access-revocation-task.service';
 
 @Injectable()
 export class AccessRevocationService {
   constructor(
-    private readonly redisService: RedisService,
-    private readonly configService: ConfigService,
+    private readonly repository:
+      AccessRevocationRepository,
+
+    private readonly taskRepository:
+      AccessRevocationTaskRepository,
+
+    private readonly taskService:
+      AccessRevocationTaskService,
+
+    @Inject(ACCESS_TOKEN_TTL_SECONDS)
+    private readonly ttlSeconds: number,
   ) {}
 
-  async revokeSession(sessionId: string): Promise<void> {
-    await this.redisService.set(
-      this.getSessionRevokedKey(sessionId),
-      '1',
-      this.getAccessTokenTtlSeconds(),
+  async enqueueUserRevocationInTransaction(
+    userId: string,
+    revokedAt: Date,
+    transaction: Prisma.TransactionClient,
+  ): Promise<string[]> {
+    return this.taskRepository.createInTransaction(
+      AccessRevocationScope.USER,
+      [userId],
+      revokedAt,
+      this.getRevocationExpiresAt(revokedAt),
+      transaction,
     );
   }
 
-  async revokeSessions(sessionIds: string[]): Promise<void> {
-    if (sessionIds.length === 0) {
-      return;
-    }
-  
-    await Promise.all(
-      sessionIds.map((sessionId) =>
-        this.revokeSession(sessionId),
-      ),
+  async enqueueSessionRevocationsInTransaction(
+    sessionIds: readonly string[],
+    revokedAt: Date,
+    transaction: Prisma.TransactionClient,
+  ): Promise<string[]> {
+    return this.taskRepository.createInTransaction(
+      AccessRevocationScope.SESSION,
+      sessionIds,
+      revokedAt,
+      this.getRevocationExpiresAt(revokedAt),
+      transaction,
     );
+  }
+
+  async processCreatedTasks(
+    taskIds: readonly string[],
+  ): Promise<void> {
+    await this.taskService.processCreated(
+      taskIds,
+    );
+  }
+
+  private getRevocationExpiresAt(
+    revokedAt: Date,
+  ): Date {
+    const timestamp = revokedAt.getTime();
+
+    if (
+      !Number.isSafeInteger(timestamp) ||
+      timestamp < 0
+    ) {
+      throw new Error(
+        'Invalid access revocation date',
+      );
+    }
+
+    return new Date(
+      Math.max(
+        Date.now(),
+        timestamp,
+      ) + this.ttlSeconds * 1000,
+    );
+  }
+
+  // OLD
+  async revokeSession(
+    sessionId: string,
+  ): Promise<void> {
+    await this.repository.markSessionRevoked(
+      sessionId,
+      this.ttlSeconds,
+    );
+  }
+
+  async revokeSessions(
+    sessionIds: readonly string[],
+  ): Promise<void> {
+    const ids = [
+      ...new Set(sessionIds),
+    ];
+
+    const batchSize = 50;
+
+    let firstFailure:
+      | PromiseRejectedResult
+      | undefined;
+
+    for (
+      let i = 0;
+      i < ids.length;
+      i += batchSize
+    ) {
+      const batch = ids.slice(
+        i,
+        i + batchSize,
+      );
+
+      const results = await Promise.allSettled(
+        batch.map((sessionId) =>
+          this.revokeSession(sessionId),
+        ),
+      );
+
+      firstFailure ??= results.find(
+        (result) =>
+          result.status === 'rejected',
+      );
+    }
+
+    if (firstFailure) {
+      throw firstFailure.reason;
+    }
   }
 
   async revokeUserAccessTokens(
@@ -37,48 +159,19 @@ export class AccessRevocationService {
       revokedAt.getTime() / 1000,
     );
 
-    await this.redisService.set(
-      this.getUserRevokedAfterKey(userId),
-      revokedAfter.toString(),
-      this.getAccessTokenTtlSeconds(),
-    );
-  }
-
-  private getSessionRevokedKey(sessionId: string): string {
-    return `auth:session:revoked:${sessionId}`;
-  }
-
-  private getUserRevokedAfterKey(userId: string): string {
-    return `auth:user:revoked-after:${userId}`;
-  }
-
-  private getAccessTokenTtlSeconds(): number {
-    const value = this.configService.getOrThrow<string>(
-      'JWT_ACCESS_EXPIRES_IN',
-    );
-
-    return this.expiresInToSeconds(value);
-  }
-
-  private expiresInToSeconds(value: string): number {
-    const match = value.trim().match(/^(\d+)(s|m|h|d)$/);
-
-    if (!match) {
+    if (
+      !Number.isSafeInteger(revokedAfter) ||
+      revokedAfter < 0
+    ) {
       throw new Error(
-        'Invalid JWT_ACCESS_TOKEN_EXPIRES_IN format',
+        'Invalid access revocation date',
       );
     }
 
-    const amount = Number(match[1]);
-    const unit = match[2];
-
-    const multiplierMap: Record<string, number> = {
-      s: 1,
-      m: 60,
-      h: 60 * 60,
-      d: 24 * 60 * 60,
-    };
-
-    return amount * multiplierMap[unit];
+    await this.repository.advanceUserRevokedAfter(
+      userId,
+      revokedAfter,
+      this.ttlSeconds,
+    );
   }
 }
