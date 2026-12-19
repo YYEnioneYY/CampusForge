@@ -38,6 +38,14 @@ import type {
   UserSessionResponse,
 } from './types/user-session.type';
 
+import type {
+  SessionTarget,
+} from './types/session-target.type';
+
+import type {
+  RenameSessionInput,
+} from './types/rename-session.input';
+
 @Injectable()
 export class SessionService {
   constructor(
@@ -125,6 +133,36 @@ export class SessionService {
     return this.repository.countActiveUserSessions(
       userId,
       new Date(),
+    );
+  }
+
+  async rename(
+    input: RenameSessionInput,
+  ): Promise<boolean> {
+    return this.repository.renameActiveSession(
+      {
+        ...input,
+
+        sessionName: input.sessionName.trim(),
+      },
+      new Date(),
+    );
+  }
+
+  async touch(
+    input: SessionTarget,
+  ): Promise<void> {
+    const seenAt = new Date();
+  
+    const updateBefore = new Date(
+      seenAt.getTime() -
+        this.config.activityUpdateIntervalMs,
+    );
+  
+    await this.repository.touchActiveSession(
+      input,
+      seenAt,
+      updateBefore,
     );
   }
 }

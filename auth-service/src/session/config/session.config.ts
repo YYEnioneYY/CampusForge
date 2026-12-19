@@ -9,6 +9,7 @@ import {
 @Injectable()
 export class SessionConfig {
   readonly absoluteTtlMs: number;
+  readonly activityUpdateIntervalMs: number;
 
   constructor(
     config: ConfigService,
@@ -34,5 +35,23 @@ export class SessionConfig {
         'Invalid session lifetime',
       );
     }
+
+    const activityIntervalSeconds = Number(
+      config.getOrThrow<string>(
+        'SESSION_ACTIVITY_UPDATE_INTERVAL_SECONDS',
+      ),
+    );
+
+    if (
+      !Number.isSafeInteger(activityIntervalSeconds) ||
+      activityIntervalSeconds < 0 ||
+      !Number.isSafeInteger(activityIntervalSeconds * 1000)
+    ) {
+      throw new Error(
+        'Invalid session activity update interval',
+      );
+    }
+
+    this.activityUpdateIntervalMs = activityIntervalSeconds * 1000;
   }
 }

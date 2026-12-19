@@ -30,6 +30,14 @@ import type {
   UserSessionRecord,
 } from './types/user-session.type';
 
+import type {
+  SessionTarget,
+} from './types/session-target.type';
+
+import type {
+  RenameSessionInput,
+} from './types/rename-session.input';
+
 @Injectable()
 export class SessionRepository {
   constructor(
@@ -169,7 +177,51 @@ export class SessionRepository {
     });
   }
 
+  async renameActiveSession(
+    input: RenameSessionInput,
+    now: Date,
+  ): Promise<boolean> {
+    const result =
+      await this.prisma.session.updateMany({
+        where: this.activeSessionWhere(
+          input,
+          now,
+        ),
+
+        data: {
+          sessionName: input.sessionName,
+        },
+      });
+
+    return result.count === 1;
+  }
+
+  async touchActiveSession(
+    input: SessionTarget,
+    seenAt: Date,
+    updateBefore: Date,
+  ): Promise<void> {
+    await this.prisma.session.updateMany({
+      where: {
+        ...this.activeSessionWhere(
+          input,
+          seenAt,
+        ),
+      
+        lastSeenAt: {
+          lte: updateBefore,
+        },
+      },
+    
+      data: {
+        lastSeenAt: seenAt,
+      },
+    });
+  }
+
+
   // Приватные методы
+
   private getRevocationFilter(
     input: RevokeSessionsInput,
   ): Prisma.SessionWhereInput {
@@ -221,26 +273,46 @@ export class SessionRepository {
         'Missing user ID for session lookup',
       );
     }
-  
+
     return {
       userId,
-    
+
       revokedAt: null,
-    
+
       expiresAt: {
         gt: now,
       },
-    
+
       refreshTokens: {
         some: {
           usedAt: null,
           revokedAt: null,
-        
+
           expiresAt: {
             gt: now,
           },
         },
       },
+    };
+  }
+
+  private activeSessionWhere(
+    input: SessionTarget,
+    now: Date,
+  ): Prisma.SessionWhereInput {
+    if (!input.sessionId) {
+      throw new Error(
+        'Missing session ID',
+      );
+    }
+
+    return {
+      ...this.activeSessionsWhere(
+        input.userId,
+        now,
+      ),
+
+      id: input.sessionId,
     };
   }
 }
