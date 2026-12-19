@@ -59,51 +59,60 @@ export class ChangeUserRoleUseCase {
   async execute(
     input: ChangeUserRoleInput,
   ): Promise<ChangeUserRoleResponse> {
-    await this.adminAccessPolicy.assertActiveAdmin(
-      input.actorUserId,
-    );
+    const revocationTasks =
+      await this.prisma.$transaction(
+        async (transaction) => {
+          const target =
+            await this.adminAccessPolicy
+              .lockTargetForAdminInTransaction(
+                input.actorUserId,
+                input.targetUserId,
+                transaction,
+              );
 
-    if (
-      input.actorUserId ===
-      input.targetUserId
-    ) {
-      throwRpcError(
-        RpcErrorCode.FORBIDDEN,
-        'Administrator cannot change their own role',
+          if (target.isSelf) {
+            throwRpcError(
+              RpcErrorCode.FORBIDDEN,
+              'Administrator cannot change their own role',
+            );
+          }
+
+          const wasRoleSet =
+            await this.repository
+              .trySetRoleInTransaction(
+                target.id,
+                input.newRole,
+                transaction,
+              );
+
+          if (!wasRoleSet) {
+            throwRpcError(
+              RpcErrorCode.USER_NOT_FOUND,
+              'User was not found',
+            );
+          }
+
+          const changedAt = new Date();
+
+          await this.refreshTokenService
+            .revokeAllUserTokensInTransaction(
+              target.id,
+              changedAt,
+              transaction,
+            );
+
+          return this.accessRevocationService
+            .enqueueUserRevocationInTransaction(
+              target.id,
+              changedAt,
+              transaction,
+            );
+        },
       );
-    }
-
-    const changedAt = new Date();
-
-    await this.prisma.$transaction(
-      async (transaction) => {
-        const wasRoleSet =
-          await this.repository.trySetRoleInTransaction(
-            input.targetUserId,
-            input.newRole,
-            transaction,
-          );
-
-        if (!wasRoleSet) {
-          throwRpcError(
-            RpcErrorCode.USER_NOT_FOUND,
-            'User was not found',
-          );
-        }
-
-        await this.refreshTokenService
-          .revokeAllUserTokensInTransaction(
-            input.targetUserId,
-            changedAt,
-            transaction,
-          );
-      },
-    );
 
     await this.accessRevocationService
-      .revokeUserAccessTokens(
-        input.targetUserId,
-        changedAt,
+      .processCreatedTasks(
+        revocationTasks,
       );
 
     return {

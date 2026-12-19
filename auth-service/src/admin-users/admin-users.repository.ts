@@ -60,6 +60,44 @@ export class AdminUsersRepository {
     });
   }
 
+  async lockActionUsersInTransaction(
+    actorUserId: string,
+    targetUserId: string,
+    transaction: Prisma.TransactionClient,
+  ) {
+    return transaction.$queryRaw<{
+      id: string;
+      isActive: boolean;
+      isAdmin: boolean;
+      isDeleted: boolean;
+    }[]>`
+      SELECT
+        "id",
+  
+        ("status" = 'active')
+          AS "isActive",
+  
+        ("system_role" = 'admin')
+          AS "isAdmin",
+  
+        (
+          "deleted_at" IS NOT NULL
+          OR "status" = 'deleted'
+        ) AS "isDeleted"
+  
+      FROM "users"
+  
+      WHERE "id" IN (
+        ${actorUserId}::uuid,
+        ${targetUserId}::uuid
+      )
+  
+      ORDER BY "id"
+  
+      FOR UPDATE
+    `;
+  }
+
   async findPage(
     input: FindAdminUsersPageInput,
   ) {
@@ -269,20 +307,20 @@ export class AdminUsersRepository {
       await transaction.user.updateMany({
         where: {
           id: userId,
-        
+
           deletedAt: null,
-        
+
           status: {
             not:
               UserStatus.DELETED,
           },
         },
-      
+
         data: {
           systemRole,
         },
       });
-    
+
     return result.count === 1;
   }
 }
