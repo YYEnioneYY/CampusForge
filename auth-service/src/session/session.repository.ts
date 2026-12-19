@@ -14,9 +14,13 @@ import type {
   CreatedSession,
 } from './types/created-session.type';
 
+import type {
+  LockedSession,
+} from './types/locked-session.type';
+
 @Injectable()
 export class SessionRepository {
-  
+
   async createInTransaction(
     input: CreateSessionInput,
     createdAt: Date,
@@ -44,5 +48,24 @@ export class SessionRepository {
         expiresAt: true,
       },
     });
+  }
+
+  async findUnrevokedForUpdateInTransaction(
+    sessionId: string,
+    transaction: Prisma.TransactionClient,
+  ): Promise<LockedSession | null> {
+    const [session] =
+      await transaction.$queryRaw<LockedSession[]>`
+        SELECT
+          "id",
+          "user_id" AS "userId",
+          "expires_at" AS "expiresAt"
+        FROM "sessions"
+        WHERE "id" = ${sessionId}::uuid
+          AND "revoked_at" IS NULL
+        FOR UPDATE
+      `;
+  
+    return session ?? null;
   }
 }

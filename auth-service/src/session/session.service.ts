@@ -22,6 +22,10 @@ import type {
   CreatedSession,
 } from './types/created-session.type';
 
+import type {
+  LockedSession,
+} from './types/locked-session.type';
+
 @Injectable()
 export class SessionService {
   constructor(
@@ -46,5 +50,26 @@ export class SessionService {
       expiresAt,
       transaction,
     );
+  }
+
+  async findActiveForUpdateInTransaction(
+    sessionId: string,
+    transaction: Prisma.TransactionClient,
+  ): Promise<LockedSession | null> {
+    const session =
+      await this.repository
+        .findUnrevokedForUpdateInTransaction(
+          sessionId,
+          transaction,
+        );
+      
+    if (
+      !session ||
+      session.expiresAt.getTime() <= Date.now()
+    ) {
+      return null;
+    }
+  
+    return session;
   }
 }
