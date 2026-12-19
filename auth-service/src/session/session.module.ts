@@ -22,6 +22,10 @@ import {
   SessionService,
 } from './session.service';
 
+import {
+  SessionCleanupJob,
+} from './jobs/session-cleanup.job';
+
 @Module({
   imports: [
     ConfigModule,
@@ -32,6 +36,7 @@ import {
     SessionConfig,
     SessionRepository,
     SessionService,
+    SessionCleanupJob,
   ],
 
   exports: [

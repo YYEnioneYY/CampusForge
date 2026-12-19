@@ -207,16 +207,47 @@ export class SessionRepository {
           input,
           seenAt,
         ),
-      
+
         lastSeenAt: {
           lte: updateBefore,
         },
       },
-    
+
       data: {
         lastSeenAt: seenAt,
       },
     });
+  }
+
+  async deleteEndedBatch(
+    cutoff: Date,
+    limit: number,
+  ): Promise<number> {
+    const result =
+      await this.prisma.session.deleteMany({
+        where: {
+          OR: [
+            {
+              revokedAt: {
+                lte: cutoff,
+              },
+            },
+            {
+              expiresAt: {
+                lte: cutoff,
+              },
+            },
+          ],
+        
+          refreshTokens: {
+            none: {},
+          },
+        },
+      
+        limit,
+      });
+    
+    return result.count;
   }
 
 

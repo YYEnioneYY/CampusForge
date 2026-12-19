@@ -109,6 +109,7 @@ model Session {
   @@index([userId, revokedAt, expiresAt])
   @@index([userId, deviceId])
   @@index([expiresAt])
+  @@index([revokedAt])
 
   @@map("sessions")
 }

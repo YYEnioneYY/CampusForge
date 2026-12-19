@@ -108,6 +108,10 @@ class EnvironmentVariables {
   @IsOptional()
   @Matches(/^[1-9]\d*$/)
   SESSION_ABSOLUTE_TTL_SECONDS?: string;
+
+  @IsOptional()
+  @Matches(/^[1-9]\d*$/)
+  SESSION_RETENTION_DAYS?: string;
 }
 
 export function validateEnv(config: Record<string, unknown>) {
