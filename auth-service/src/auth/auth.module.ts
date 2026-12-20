@@ -18,6 +18,12 @@ import { ConsentModule } from 'src/consent/consent.module';
 import { AccessTokenModule } from '../access-token/access-token.module';
 import { SessionModule } from '../session/session.module';
 
+// Services
+import { AuthSessionService } from './services/auth-session.service';
+
+// Use cases
+import { RegisterUseCase} from './use-cases/register.use-case';
+
 @Module({
   imports: [
     AccessTokenModule,
@@ -37,6 +43,14 @@ import { SessionModule } from '../session/session.module';
     OutboxModule,
   ],
   controllers: [AuthController],
-  providers: [AuthService],
+  providers: [
+    AuthService,
+    
+    // Services
+    AuthSessionService,
+
+    // Use cases
+    RegisterUseCase,
+  ],
 })
 export class AuthModule {}

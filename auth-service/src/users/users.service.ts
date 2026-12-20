@@ -9,6 +9,14 @@ import {
   UsersRepository,
 } from './users.repository';
 
+import {
+  RpcErrorCode,
+} from '../common/rpc/rpc-error-code';
+
+import {
+  throwRpcError,
+} from '../common/rpc/throw-rpc-error';
+
 @Injectable()
 export class UsersService {
   constructor(private readonly usersRepository: UsersRepository) {}
@@ -21,16 +29,41 @@ export class UsersService {
     input: CreateUserInput,
     transaction: Prisma.TransactionClient,
   ) {
-    return this.usersRepository.createUser(
-      {
-        email: input.email,
-        passwordHash: input.passwordHash,
-        systemRole: SystemRole.USER,
-        status: UserStatus.PENDING,
-        lastLoginAt: input.lastLoginAt ?? null,
-      },
-      transaction,
-    );
+    try {
+      return await this.usersRepository.createUser(
+        {
+          email: input.email,
+          passwordHash: input.passwordHash,
+        
+          systemRole: SystemRole.USER,
+          status: UserStatus.PENDING,
+        
+          lastLoginAt: input.lastLoginAt ?? null,
+        },
+        transaction,
+      );
+    } catch (error) {
+      if (
+        error instanceof
+          Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        const target = error.meta?.target;
+      
+        if (
+          Array.isArray(target) &&
+          target.length === 1 &&
+          target[0] === 'email'
+        ) {
+          throwRpcError(
+            RpcErrorCode.USER_ALREADY_EXISTS,
+            'User with this email already exists',
+          );
+        }
+      }
+    
+      throw error;
+    }
   }
 
   async findByEmailForAuth(email: string) {
