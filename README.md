@@ -405,7 +405,6 @@ API Gateway
    |-- Media Service
    |-- Search Service
    |-- Analytics Service
-   |-- Moderation Service
    |-- Admin Service
 ```
 
