@@ -23,6 +23,7 @@ import { AuthSessionService } from './services/auth-session.service';
 
 // Use cases
 import { RegisterUseCase} from './use-cases/register.use-case';
+import { LoginUseCase } from './use-cases/login.use-case';
 
 @Module({
   imports: [
@@ -45,12 +46,13 @@ import { RegisterUseCase} from './use-cases/register.use-case';
   controllers: [AuthController],
   providers: [
     AuthService,
-    
+
     // Services
     AuthSessionService,
 
     // Use cases
     RegisterUseCase,
+    LoginUseCase,
   ],
 })
 export class AuthModule {}

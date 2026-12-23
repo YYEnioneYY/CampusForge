@@ -6,6 +6,10 @@ import {
 } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
+import type {
+  LoginCredentials,
+} from './types/login-credentials.type';
+
 const userSummarySelect = {
   id: true,
   email: true,
@@ -86,6 +90,33 @@ export class UsersRepository {
       },
       select: userForAuthSelect,
     });
+  }
+
+  async tryRecordLoginInTransaction(
+    credentials: LoginCredentials,
+    transaction: Prisma.TransactionClient,
+  ) {
+    const [user] =
+      await transaction.user.updateManyAndReturn({
+        where: {
+          id: credentials.id,
+          email: credentials.email,
+        
+          passwordHash:
+            credentials.passwordHash,
+        },
+      
+        data: {
+          lastLoginAt: new Date(),
+        },
+      
+        select: {
+          ...userSummarySelect,
+          deletedAt: true,
+        },
+      });
+    
+    return user ?? null;
   }
 
   async findByIdForEmailVerification(userId: string) {

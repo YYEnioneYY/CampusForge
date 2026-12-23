@@ -17,6 +17,10 @@ import {
   throwRpcError,
 } from '../common/rpc/throw-rpc-error';
 
+import type {
+  LoginCredentials,
+} from './types/login-credentials.type';
+
 @Injectable()
 export class UsersService {
   constructor(private readonly usersRepository: UsersRepository) {}
@@ -34,10 +38,10 @@ export class UsersService {
         {
           email: input.email,
           passwordHash: input.passwordHash,
-        
+
           systemRole: SystemRole.USER,
           status: UserStatus.PENDING,
-        
+
           lastLoginAt: input.lastLoginAt ?? null,
         },
         transaction,
@@ -49,7 +53,7 @@ export class UsersService {
         error.code === 'P2002'
       ) {
         const target = error.meta?.target;
-      
+
         if (
           Array.isArray(target) &&
           target.length === 1 &&
@@ -61,13 +65,24 @@ export class UsersService {
           );
         }
       }
-    
+
       throw error;
     }
   }
 
   async findByEmailForAuth(email: string) {
     return this.usersRepository.findByEmailForAuth(email);
+  }
+
+  async tryRecordLoginInTransaction(
+    credentials: LoginCredentials,
+    transaction: Prisma.TransactionClient,
+  ) {
+    return this.usersRepository
+      .tryRecordLoginInTransaction(
+        credentials,
+        transaction,
+      );
   }
 
   async findByIdForEmailVerification(userId: string) {

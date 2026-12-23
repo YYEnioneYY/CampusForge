@@ -26,6 +26,10 @@ import type {
   AuthTokens,
 } from '../types/auth-response.type';
 
+import type {
+  RevokeSessionsInput,
+} from '../../session/types/revoke-sessions.input';
+
 @Injectable()
 export class AuthSessionService {
   constructor(
@@ -70,5 +74,25 @@ export class AuthSessionService {
       refreshToken: refreshToken.token,
       refreshTokenExpiresAt: refreshToken.expiresAt,
     };
+  }
+
+  async revokeInTransaction(
+    input: RevokeSessionsInput,
+    transaction: Prisma.TransactionClient,
+  ): Promise<string[]> {
+    const sessionIds =
+      await this.sessionService.revokeInTransaction(
+        input,
+        transaction,
+      );
+    
+    await this.refreshTokenService
+      .revokeActiveForSessionsInTransaction(
+        sessionIds,
+        input.revokedAt,
+        transaction,
+      );
+    
+    return sessionIds;
   }
 }
