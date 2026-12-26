@@ -26,6 +26,10 @@ import type {
   IssuedAccessToken,
 } from './types/issued-access-token.type';
 
+import {
+  SessionExpiredError,
+} from '../common/errors/session-expired.error';
+
 @Injectable()
 export class AccessTokenService {
   constructor(
@@ -38,7 +42,20 @@ export class AccessTokenService {
   ): Promise<IssuedAccessToken> {
     const issuedAt = Math.floor(Date.now() / 1000);
 
-    const expiresAt = issuedAt + this.config.ttlSeconds;
+    const expiresAt = Math.min(
+      issuedAt + this.config.ttlSeconds,
+        
+      Math.floor(
+        input.sessionExpiresAt.getTime() / 1000,
+      ),
+    );
+    
+    if (
+      !Number.isSafeInteger(expiresAt) ||
+      expiresAt <= issuedAt
+    ) {
+      throw new SessionExpiredError();
+    }
 
     const payload: AccessTokenPayload = {
       sub: input.userId,

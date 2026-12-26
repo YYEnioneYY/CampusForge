@@ -7,6 +7,8 @@ import {
   randomBytes,
 } from 'node:crypto';
 
+import { SessionExpiredError } from 'src/common/errors/session-expired.error';
+
 import type {
   Prisma,
 } from '../generated/prisma/client';
@@ -68,21 +70,24 @@ export class SessionRefreshTokenService {
     };
   }
 
-  async consumeInTransaction(
+  getLookupHash(
     token: string,
-    transaction: Prisma.TransactionClient,
-  ): Promise<ConsumeRefreshTokenResult> {
+  ): string | null {
     if (
+      typeof token !== 'string' ||
       token.length !== 43 ||
       !/^[A-Za-z0-9_-]+$/.test(token)
     ) {
-      return {
-        status: 'INVALID',
-      };
+      return null;
     }
 
-    const tokenHash = this.hashToken(token);
+    return this.hashToken(token);
+  }
 
+  async consumeByHashInTransaction(
+    tokenHash: string,
+    transaction: Prisma.TransactionClient,
+  ): Promise<ConsumeRefreshTokenResult> {
     const now = new Date();
 
     const sessionId =
@@ -126,7 +131,7 @@ export class SessionRefreshTokenService {
     if (sessionIds.length === 0) {
       return 0;
     }
-  
+
     return this.repository
       .revokeActiveForSessionsInTransaction(
         sessionIds,
@@ -161,9 +166,7 @@ export class SessionRefreshTokenService {
       !Number.isFinite(sessionExpiresAtMs) ||
       sessionExpiresAtMs <= now
     ) {
-      throw new Error(
-        'Cannot issue a refresh token for an expired session',
-      );
+      throw new SessionExpiredError();
     }
 
     const tokenExpiresAt =

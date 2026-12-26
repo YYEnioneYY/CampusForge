@@ -30,6 +30,10 @@ import type {
   RevokeSessionsInput,
 } from '../../session/types/revoke-sessions.input';
 
+import type {
+  LockedSession,
+} from '../../session/types/locked-session.type';
+
 @Injectable()
 export class AuthSessionService {
   constructor(
@@ -51,7 +55,21 @@ export class AuthSessionService {
         input,
         transaction,
       );
-
+    
+    return this.issueTokensInTransaction(
+      {
+        ...session,
+      
+        userId: input.userId,
+      },
+      transaction,
+    );
+  }
+  
+  async issueTokensInTransaction(
+    session: LockedSession,
+    transaction: Prisma.TransactionClient,
+  ): Promise<AuthTokens> {
     const refreshToken =
       await this.refreshTokenService.issueInTransaction(
         {
@@ -60,17 +78,19 @@ export class AuthSessionService {
         },
         transaction,
       );
-
+    
     const accessToken =
       await this.accessTokenService.issue({
-        userId: input.userId,
+        userId: session.userId,
+      
         sessionId: session.id,
+        sessionExpiresAt: session.expiresAt,
       });
-
+    
     return {
       accessToken: accessToken.token,
       accessTokenExpiresAt: accessToken.expiresAt,
-
+    
       refreshToken: refreshToken.token,
       refreshTokenExpiresAt: refreshToken.expiresAt,
     };
@@ -85,14 +105,14 @@ export class AuthSessionService {
         input,
         transaction,
       );
-    
+
     await this.refreshTokenService
       .revokeActiveForSessionsInTransaction(
         sessionIds,
         input.revokedAt,
         transaction,
       );
-    
+
     return sessionIds;
   }
 }
