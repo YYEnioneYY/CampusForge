@@ -59,4 +59,55 @@ export class AuthRepository {
 
     return owner ?? null;
   }
+
+  async lockLogoutSessionInTransaction(
+    tokenHash: string,
+    transaction: Prisma.TransactionClient,
+  ) {
+    const owner =
+      await this.lockRefreshOwnerInTransaction(
+        tokenHash,
+        transaction,
+        'UPDATE',
+      );
+    
+    if (!owner) {
+      return null;
+    }
+  
+    const [session] =
+      await transaction.$queryRaw<{
+        userId: string;
+        sessionId: string;
+      }[]>`
+        SELECT
+          s."user_id" AS "userId",
+          s."id" AS "sessionId"
+    
+        FROM "sessions" AS s
+    
+        JOIN "session_refresh_tokens" AS t
+          ON t."session_id" = s."id"
+    
+        WHERE s."id" = ${owner.sessionId}::uuid
+    
+          AND s."user_id" = ${owner.userId}::uuid
+    
+          AND s."revoked_at" IS NULL
+    
+          AND s."expires_at" > clock_timestamp()
+    
+          AND t."token_hash" = ${tokenHash}::char(64)
+    
+          AND t."used_at" IS NULL
+    
+          AND t."revoked_at" IS NULL
+    
+          AND t."expires_at" > clock_timestamp()
+    
+        FOR UPDATE OF s
+      `;
+    
+    return session ?? null;
+  }
 }
