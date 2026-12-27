@@ -7,7 +7,9 @@ import {
   randomBytes,
 } from 'node:crypto';
 
-import { SessionExpiredError } from 'src/common/errors/session-expired.error';
+import {
+  SessionExpiredError,
+} from '../common/errors/session-expired.error';
 
 import type {
   Prisma,

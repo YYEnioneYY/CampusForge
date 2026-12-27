@@ -2,7 +2,7 @@ import {
   Injectable,
 } from '@nestjs/common';
 
-import type {
+import {
   Prisma,
 } from '../generated/prisma/client';
 
@@ -11,7 +11,13 @@ export class AuthRepository {
   async lockRefreshOwnerInTransaction(
     tokenHash: string,
     transaction: Prisma.TransactionClient,
+    lock: 'SHARE' | 'UPDATE' = 'SHARE',
   ) {
+    const lockClause =
+      lock === 'UPDATE'
+        ? Prisma.sql`FOR UPDATE OF u`
+        : Prisma.sql`FOR SHARE OF u`;
+
     const [owner] =
       await transaction.$queryRaw<{
         userId: string;
@@ -48,7 +54,7 @@ export class AuthRepository {
 
           AND t."expires_at" > statement_timestamp()
 
-        FOR SHARE OF u
+        ${lockClause}
       `;
 
     return owner ?? null;
