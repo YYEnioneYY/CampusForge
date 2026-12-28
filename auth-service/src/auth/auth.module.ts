@@ -20,6 +20,7 @@ import { SessionModule } from '../session/session.module';
 
 // Services
 import { AuthSessionService } from './services/auth-session.service';
+import { LogoutService } from './services/logout.service';
 
 // Repository
 import { AuthRepository } from './auth.repository';
@@ -28,6 +29,9 @@ import { AuthRepository } from './auth.repository';
 import { RegisterUseCase} from './use-cases/register.use-case';
 import { LoginUseCase } from './use-cases/login.use-case';
 import { RefreshUseCase } from './use-cases/refresh.use-case';
+import { LogoutUseCase } from './use-cases/logout.use-case';
+import { LogoutAllUseCase } from './use-cases/logout-all.use-case';
+import { LogoutSessionUseCase } from './use-cases/logout-session.use-case';
 
 @Module({
   imports: [
@@ -53,6 +57,7 @@ import { RefreshUseCase } from './use-cases/refresh.use-case';
 
     // Services
     AuthSessionService,
+    LogoutService,
 
     // Repositories
     AuthRepository,
@@ -61,6 +66,9 @@ import { RefreshUseCase } from './use-cases/refresh.use-case';
     RegisterUseCase,
     LoginUseCase,
     RefreshUseCase,
+    LogoutUseCase,
+    LogoutAllUseCase,
+    LogoutSessionUseCase,
   ],
 })
 export class AuthModule {}
