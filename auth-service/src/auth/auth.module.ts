@@ -32,6 +32,9 @@ import { RefreshUseCase } from './use-cases/refresh.use-case';
 import { LogoutUseCase } from './use-cases/logout.use-case';
 import { LogoutAllUseCase } from './use-cases/logout-all.use-case';
 import { LogoutSessionUseCase } from './use-cases/logout-session.use-case';
+import { GetSessionsUseCase } from './use-cases/get-sessions.use-case';
+import { RenameSessionUseCase } from './use-cases/rename-session.use-case';
+import { TouchSessionUseCase } from './use-cases/touch-session.use-case';
 
 @Module({
   imports: [
@@ -66,9 +69,14 @@ import { LogoutSessionUseCase } from './use-cases/logout-session.use-case';
     RegisterUseCase,
     LoginUseCase,
     RefreshUseCase,
+
     LogoutUseCase,
     LogoutAllUseCase,
     LogoutSessionUseCase,
+
+    GetSessionsUseCase,
+    RenameSessionUseCase,
+    TouchSessionUseCase,
   ],
 })
 export class AuthModule {}
