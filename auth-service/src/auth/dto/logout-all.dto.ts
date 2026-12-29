@@ -1,10 +1,16 @@
-import { IsBoolean, IsOptional, IsString } from 'class-validator';
+import {
+  IsBoolean,
+  IsString,
+  ValidateIf,
+} from 'class-validator';
 
 export class LogoutAllDto {
   @IsString()
   refreshToken!: string;
 
-  @IsOptional()
+  @ValidateIf(
+    (_, value) => value !== undefined,
+  )
   @IsBoolean()
   exceptCurrent?: boolean;
 }
