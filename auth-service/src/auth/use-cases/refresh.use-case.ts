@@ -51,6 +51,8 @@ import type {
   AuthTokens,
 } from '../types/auth-response.type';
 
+import { SessionRevocationService } from 'src/session-revocation/session-revocation.service';
+
 @Injectable()
 export class RefreshUseCase {
   constructor(
@@ -68,6 +70,9 @@ export class RefreshUseCase {
 
     private readonly accessRevocationService:
       AccessRevocationService,
+
+    private readonly sessionRevocationService:
+      SessionRevocationService,
   ) {}
 
   async execute(
@@ -95,11 +100,11 @@ export class RefreshUseCase {
     );
 
     if (result.status === 'REUSED') {
-      await this.accessRevocationService
-        .processCreatedTasks(
+      await this.sessionRevocationService
+        .processAfterCommit(
           result.tasks,
         );
-
+      
       this.invalidToken();
     }
 
@@ -152,35 +157,27 @@ export class RefreshUseCase {
     }
 
     if (consumed.status === 'REUSED') {
-      const revokedAt = new Date();
-
-      const sessionIds =
-        await this.authSessionService.revokeInTransaction(
-          {
-            scope: 'ONE',
-
-            userId: session.userId,
-            sessionId: session.id,
-
-            reason:
-              SessionRevocationReason.TOKEN_REUSE,
-
-            revokedAt,
-          },
-          transaction,
-        );
-
-      const tasks =
-        await this.accessRevocationService
-          .enqueueSessionRevocationsInTransaction(
-            sessionIds,
-            revokedAt,
+      const revocation =
+        await this.sessionRevocationService
+          .revokeInTransaction(
+            {
+              scope: 'ONE',
+            
+              userId: session.userId,
+              sessionId: session.id,
+            
+              reason:
+                SessionRevocationReason.TOKEN_REUSE,
+            
+              revokedAt: new Date(),
+            },
             transaction,
           );
-
+        
       return {
         status: 'REUSED' as const,
-        tasks,
+      
+        tasks: revocation.tasks,
       };
     }
 

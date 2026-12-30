@@ -21,6 +21,7 @@ import { OutboxModule } from './outbox/outbox.module';
 import { ConsentModule } from './consent/consent.module';
 import { AccessTokenModule } from './access-token/access-token.module';
 import { SessionModule } from './session/session.module';
+import { SessionRevocationModule } from './session-revocation/session-revocation.module';
 
 @Module({
   imports: [
@@ -47,6 +48,7 @@ import { SessionModule } from './session/session.module';
     ConsentModule,
     AccessTokenModule,
     SessionModule,
+    SessionRevocationModule,
   ],
 })
 export class AppModule {}

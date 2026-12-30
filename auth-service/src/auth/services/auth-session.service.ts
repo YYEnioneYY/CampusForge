@@ -27,10 +27,6 @@ import type {
 } from '../types/auth-response.type';
 
 import type {
-  RevokeSessionsInput,
-} from '../../session/types/revoke-sessions.input';
-
-import type {
   LockedSession,
 } from '../../session/types/locked-session.type';
 
@@ -55,17 +51,17 @@ export class AuthSessionService {
         input,
         transaction,
       );
-    
+
     return this.issueTokensInTransaction(
       {
         ...session,
-      
+
         userId: input.userId,
       },
       transaction,
     );
   }
-  
+
   async issueTokensInTransaction(
     session: LockedSession,
     transaction: Prisma.TransactionClient,
@@ -78,41 +74,21 @@ export class AuthSessionService {
         },
         transaction,
       );
-    
+
     const accessToken =
       await this.accessTokenService.issue({
         userId: session.userId,
-      
+
         sessionId: session.id,
         sessionExpiresAt: session.expiresAt,
       });
-    
+
     return {
       accessToken: accessToken.token,
       accessTokenExpiresAt: accessToken.expiresAt,
-    
+
       refreshToken: refreshToken.token,
       refreshTokenExpiresAt: refreshToken.expiresAt,
     };
-  }
-
-  async revokeInTransaction(
-    input: RevokeSessionsInput,
-    transaction: Prisma.TransactionClient,
-  ): Promise<string[]> {
-    const sessionIds =
-      await this.sessionService.revokeInTransaction(
-        input,
-        transaction,
-      );
-
-    await this.refreshTokenService
-      .revokeActiveForSessionsInTransaction(
-        sessionIds,
-        input.revokedAt,
-        transaction,
-      );
-
-    return sessionIds;
   }
 }

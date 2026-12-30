@@ -24,10 +24,6 @@ import {
 } from '../../refresh-token/session-refresh-token.service';
 
 import {
-  AccessRevocationService,
-} from '../../access-revocation/access-revocation.service';
-
-import {
   RpcErrorCode,
 } from '../../common/rpc/rpc-error-code';
 
@@ -42,6 +38,10 @@ import type {
 import type {
   RevokeSessionsInput,
 } from '../../session/types/revoke-sessions.input';
+
+import {
+  SessionRevocationService,
+} from '../../session-revocation/session-revocation.service';
 
 type LogoutScope =
   | 'CURRENT'
@@ -61,8 +61,8 @@ export class LogoutService {
     private readonly authSessionService:
       AuthSessionService,
 
-    private readonly accessRevocationService:
-      AccessRevocationService,
+    private readonly sessionRevocationService:
+      SessionRevocationService,
   ) {}
 
   async byRefreshToken(
@@ -99,28 +99,23 @@ export class LogoutService {
           revokedAt,
         );
 
-        const sessionIds =
-          await this.authSessionService
+        const revocation =
+          await this.sessionRevocationService
             .revokeInTransaction(
               input,
               transaction,
             );
-
+          
         if (
           scope !== 'OTHERS' &&
-          !sessionIds.includes(
+          !revocation.sessionIds.includes(
             currentSession.sessionId,
           )
         ) {
           this.invalidToken();
         }
 
-        return this.accessRevocationService
-          .enqueueSessionRevocationsInTransaction(
-            sessionIds,
-            revokedAt,
-            transaction,
-          );
+        return revocation.tasks;
       },
       {
         isolationLevel:
@@ -128,8 +123,8 @@ export class LogoutService {
       },
     );
 
-    await this.accessRevocationService
-      .processCreatedTasks(tasks);
+    await this.sessionRevocationService
+      .processAfterCommit(tasks);
 
     return {
       success: true,

@@ -17,6 +17,7 @@ import { ConsentModule } from 'src/consent/consent.module';
 // Modules
 import { AccessTokenModule } from '../access-token/access-token.module';
 import { SessionModule } from '../session/session.module';
+import { SessionRevocationModule } from '../session-revocation/session-revocation.module';
 
 // Services
 import { AuthSessionService } from './services/auth-session.service';
@@ -40,6 +41,7 @@ import { TouchSessionUseCase } from './use-cases/touch-session.use-case';
   imports: [
     AccessTokenModule,
     SessionModule,
+    SessionRevocationModule,
 
     UsersModule,
     PasswordModule,

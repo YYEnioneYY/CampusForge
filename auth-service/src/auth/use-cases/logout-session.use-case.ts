@@ -10,13 +10,7 @@ import {
   PrismaService,
 } from '../../prisma/prisma.service';
 
-import {
-  AuthSessionService,
-} from '../services/auth-session.service';
-
-import {
-  AccessRevocationService,
-} from '../../access-revocation/access-revocation.service';
+import { SessionRevocationService } from 'src/session-revocation/session-revocation.service';
 
 import {
   RpcErrorCode,
@@ -35,11 +29,8 @@ export class LogoutSessionUseCase {
   constructor(
     private readonly prisma: PrismaService,
 
-    private readonly authSessionService:
-      AuthSessionService,
-
-    private readonly accessRevocationService:
-      AccessRevocationService,
+    private readonly sessionRevocationService:
+      SessionRevocationService,
   ) {}
 
   async execute(
@@ -47,10 +38,8 @@ export class LogoutSessionUseCase {
   ): Promise<{ success: true }> {
     const tasks = await this.prisma.$transaction(
       async (transaction) => {
-        const revokedAt = new Date();
-
-        const sessionIds =
-          await this.authSessionService
+        const revocation =
+          await this.sessionRevocationService
             .revokeInTransaction(
               {
                 scope: 'ONE',
@@ -61,29 +50,24 @@ export class LogoutSessionUseCase {
                 reason:
                   SessionRevocationReason.LOGOUT,
 
-                revokedAt,
+                revokedAt: new Date(),
               },
               transaction,
             );
 
-        if (sessionIds.length !== 1) {
+        if (revocation.sessionIds.length !== 1) {
           throwRpcError(
             RpcErrorCode.SESSION_NOT_FOUND,
             'Active session was not found',
           );
         }
 
-        return this.accessRevocationService
-          .enqueueSessionRevocationsInTransaction(
-            sessionIds,
-            revokedAt,
-            transaction,
-          );
+        return revocation.tasks;
       },
     );
 
-    await this.accessRevocationService
-      .processCreatedTasks(tasks);
+    await this.sessionRevocationService
+      .processAfterCommit(tasks);
 
     return {
       success: true,

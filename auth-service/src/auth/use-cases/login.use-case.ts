@@ -44,6 +44,8 @@ import type {
   AuthResponse,
 } from '../types/auth-response.type';
 
+import { SessionRevocationService } from 'src/session-revocation/session-revocation.service';
+
 @Injectable()
 export class LoginUseCase {
   constructor(
@@ -58,6 +60,9 @@ export class LoginUseCase {
 
     private readonly accessRevocationService:
       AccessRevocationService,
+
+    private readonly sessionRevocationService:
+      SessionRevocationService,
   ) {}
 
   async execute(
@@ -155,8 +160,8 @@ export class LoginUseCase {
       },
     );
 
-    await this.accessRevocationService
-      .processCreatedTasks(
+    await this.sessionRevocationService
+      .processAfterCommit(
         result.revocationTasks,
       );
 
@@ -171,30 +176,24 @@ export class LoginUseCase {
     deviceId: string,
     transaction: Prisma.TransactionClient,
   ) {
-    const revokedAt = new Date();
+    const revocation =
+      await this.sessionRevocationService
+        .revokeInTransaction(
+          {
+            scope: 'DEVICE',
 
-    const sessionIds =
-      await this.authSessionService.revokeInTransaction(
-        {
-          scope: 'DEVICE',
+            userId,
+            deviceId,
 
-          userId,
-          deviceId,
+            reason:
+              SessionRevocationReason.DEVICE_REPLACED,
 
-          reason:
-            SessionRevocationReason.DEVICE_REPLACED,
+            revokedAt: new Date(),
+          },
+          transaction,
+        );
 
-          revokedAt,
-        },
-        transaction,
-      );
-
-    return this.accessRevocationService
-      .enqueueSessionRevocationsInTransaction(
-        sessionIds,
-        revokedAt,
-        transaction,
-      );
+    return revocation.tasks;
   }
 
   private invalidCredentials(): never {
