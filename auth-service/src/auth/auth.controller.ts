@@ -21,9 +21,16 @@ import { ConfirmAccountRestoreDto } from './dto/confirm-account-restore.dto';
 import { RenameSessionDto } from './dto/rename-session.dto';
 import { TouchSessionDto } from './dto/touch-session.dto';
 
+// Use cases
+import { GetMeUseCase } from './use-cases/get-me.use-case';
+
 @Controller()
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    
+    private readonly getMeUseCase: GetMeUseCase,
+  ) {}
 
   @MessagePattern(AUTH_PATTERNS.REGISTER)
   register(@Payload() dto: RegisterDto) {
@@ -90,11 +97,6 @@ export class AuthController {
     return this.authService.resetPassword(dto);
   }
 
-  @MessagePattern(AUTH_PATTERNS.ME)
-  me(@Payload() dto: MeDto) {
-    return this.authService.me(dto);
-  }
-
   @MessagePattern(AUTH_PATTERNS.CHANGE_PASSWORD)
   changePassword(@Payload() dto: ChangePasswordDto) {
     return this.authService.changePassword(dto);
@@ -113,5 +115,12 @@ export class AuthController {
   @MessagePattern(AUTH_PATTERNS.ACCOUNT_RESTORE_CONFIRM)
   confirmAccountRestore(@Payload() dto: ConfirmAccountRestoreDto) {
     return this.authService.confirmAccountRestore(dto);
+  }
+
+
+
+  @MessagePattern(AUTH_PATTERNS.ME)
+  me(@Payload() dto: MeDto) {
+    return this.getMeUseCase.execute(dto.userId);
   }
 }

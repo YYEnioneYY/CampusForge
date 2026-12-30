@@ -21,7 +21,6 @@ import { ResendEmailVerificationDto } from './dto/resend-email-verification.dto'
 import { VerifyEmailDto } from './dto/verify-email.dto';
 import { RequestPasswordResetDto } from './dto/request-password-reset.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
-import { MeDto } from './dto/me.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { DeleteAccountDto } from './dto/delete-account.dto';
 import { RequestAccountRestoreDto } from './dto/request-account-restore.dto';
@@ -698,45 +697,6 @@ export class AuthService {
   
     return {
       success: true,
-    };
-  }
-
-  async me(dto: MeDto) {
-    const user = await this.usersService.findMeById(dto.userId);
-
-    if (!user) {
-      throwRpcError(
-        RpcErrorCode.USER_NOT_FOUND,
-        'User was not found',
-      );
-    }
-
-    if (user.deletedAt || user.status === UserStatus.DELETED) {
-      throwRpcError(
-        RpcErrorCode.USER_DELETED,
-        'User account was deleted',
-      );
-    }
-
-    if (user.status === UserStatus.BLOCKED) {
-      throwRpcError(
-        RpcErrorCode.USER_BLOCKED,
-        'User account is blocked',
-      );
-    }
-
-    return {
-      user: {
-        id: user.id,
-        email: user.email,
-        role: user.systemRole,
-        status: user.status,
-        emailVerified: Boolean(user.emailVerifiedAt),
-        emailVerifiedAt: user.emailVerifiedAt,
-        lastLoginAt: user.lastLoginAt,
-        createdAt: user.createdAt,
-        updatedAt: user.updatedAt,
-      },
     };
   }
 
