@@ -47,6 +47,8 @@ model UserProfile {
 
   deletedAt         DateTime?         @map("deleted_at") @db.Timestamptz
 
+  lastAccountEventSequence BigInt @default(0) @map("last_account_event_sequence")
+
   links             UserLink[]
   workExperiences   WorkExperience[]
   skills            UserSkill[]
@@ -56,6 +58,19 @@ model UserProfile {
   updatedAt         DateTime          @updatedAt @map("updated_at") @db.Timestamptz
 
   @@map("user_profiles")
+}
+
+model PendingAccountState {
+  userId String @id @map("user_id") @db.Uuid
+
+  sequence BigInt
+
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("pending_account_states")
 }
 
 enum UserLinkType {

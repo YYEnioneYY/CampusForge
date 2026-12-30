@@ -6,7 +6,6 @@ import {
 } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
-import { CreateProfileData } from './types/create-profile-data.type';
 import { throwRpcError } from 'src/common/rpc/throw-rpc-error';
 import { RpcErrorCode } from 'src/common/rpc/rpc-error-code';
 
@@ -109,36 +108,6 @@ export class ProfileRepository {
   constructor(
     private readonly prisma: PrismaService,
   ) {}
-
-  async createForUser(
-    data: CreateProfileData,
-  ) {
-    return this.prisma.userProfile.upsert({
-      where: {
-        userId: data.userId,
-      },
-
-      create: {
-        userId: data.userId,
-
-        username:
-          data.username,
-
-        firstName:
-          data.firstName,
-
-        lastName:
-          data.lastName,
-
-        visibility:
-          ProfileVisibility.PUBLIC,
-      },
-
-      update: {},
-
-      select: profileSelect,
-    });
-  }
 
   async findByUserId(
     userId: string,
@@ -357,40 +326,6 @@ export class ProfileRepository {
   
       select:
         searchProfileSelect,
-    });
-  }
-
-  async softDeleteByUserId(
-    userId: string,
-    deletedAt: Date,
-  ): Promise<void> {
-    await this.prisma.userProfile.updateMany({
-      where: {
-        userId,
-        deletedAt: null,
-      },
-
-      data: {
-        deletedAt,
-      },
-    });
-  }
-
-  async restoreByUserId(
-    userId: string,
-  ): Promise<void> {
-    await this.prisma.userProfile.updateMany({
-      where: {
-        userId,
-
-        deletedAt: {
-          not: null,
-        },
-      },
-
-      data: {
-        deletedAt: null,
-      },
     });
   }
 }

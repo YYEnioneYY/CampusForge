@@ -56,27 +56,38 @@ import type { GetPublicProfilesByUserIdsResponse } from './types/get-public-prof
 import { AccountDeletedEventDto } from './dto/account-deleted-event.dto';
 import { AccountRestoredEventDto } from './dto/account-restored-event.dto';
 
+import {
+  ProfileAccountRepository,
+} from './profile-account.repository';
+
 @Injectable()
 export class ProfileService {
   constructor(
     private readonly mediaKafkaService: MediaKafkaService,
     private readonly profileRepository: ProfileRepository,
     private readonly referenceKafkaService: ReferenceKafkaService,
+    private readonly profileAccountRepository: ProfileAccountRepository,
   ) {}
 
   async createForUser(
     dto: CreateUserProfileDto,
+    sequence: bigint,
   ): Promise<void> {
-    const username = generateUsername(dto.userId);
+    const username =
+      generateUsername(dto.userId);
 
-    await this.profileRepository.createForUser({
-      userId: dto.userId,
+    await this.profileAccountRepository
+      .createForUser(
+        {
+          userId: dto.userId,
 
-      username,
+          username,
 
-      firstName: dto.firstName,
-      lastName: dto.lastName,
-    });
+          firstName: dto.firstName,
+          lastName: dto.lastName,
+        },
+        sequence,
+      );
   }
 
   async getMyProfile(
@@ -536,19 +547,26 @@ export class ProfileService {
 
   async handleAccountDeleted(
     dto: AccountDeletedEventDto,
+    sequence: bigint,
   ): Promise<void> {
-    await this.profileRepository.softDeleteByUserId(
-      dto.userId,
-      new Date(dto.deletedAt),
-    );
+    await this.profileAccountRepository
+      .applyState(
+        dto.userId,
+        sequence,
+        new Date(dto.deletedAt),
+      );
   }
 
   async handleAccountRestored(
     dto: AccountRestoredEventDto,
+    sequence: bigint,
   ): Promise<void> {
-    await this.profileRepository.restoreByUserId(
-      dto.userId,
-    );
+    await this.profileAccountRepository
+      .applyState(
+        dto.userId,
+        sequence,
+        null,
+      );
   }
 
   private parseDateOfBirth(
