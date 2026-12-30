@@ -12,7 +12,10 @@ import { CreateAccountRestoreTokenResult } from './types/create-account-restore-
 import { RequestAccountRestoreEmailInput } from './types/request-account-restore-email.input';
 
 import { OutboxService } from '../outbox/outbox.service';
-import { USER_EVENT_PATTERNS } from '../common/kafka/user-event-patterns';
+import {
+  USER_ACCOUNT_TOPIC,
+  USER_ACCOUNT_EVENT_TYPES,
+} from '../common/kafka/user-account-events';
 
 @Injectable()
 export class AccountRestoreService {
@@ -124,26 +127,16 @@ export class AccountRestoreService {
         await this.outboxService.enqueue(
           tx,
           {
-            topic:
-              USER_EVENT_PATTERNS.ACCOUNT_RESTORED,
+            topic: USER_ACCOUNT_TOPIC,
           
             eventType:
-              'user.account.restored',
+              USER_ACCOUNT_EVENT_TYPES.RESTORED,
           
-            eventVersion: 1,
-          
-            aggregateType:
-              'User',
-          
-            aggregateId:
-              restoreToken.userId,
-          
-            partitionKey:
-              restoreToken.userId,
+            aggregateType: 'User',
+            aggregateId: restoredUser.id,
           
             payload: {
-              userId:
-                restoreToken.userId,
+              userId: restoredUser.id,
             
               restoredAt:
                 now.toISOString(),

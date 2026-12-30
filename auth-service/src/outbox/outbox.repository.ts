@@ -212,6 +212,7 @@ export class OutboxRepository {
 
         RETURNING
           event."id",
+          event."sequence_no" AS "sequenceNo",
           event."topic",
 
           event."event_type" AS "eventType",
@@ -322,32 +323,32 @@ export class OutboxRepository {
     return this.prisma.$executeRaw`
       WITH expired AS (
         SELECT "id"
-  
+
         FROM "outbox_events"
-  
+
         WHERE "status" = 'PUBLISHED'
-  
+
           AND "published_at" <
             NOW() - (
               ${retentionDays}::int
               * INTERVAL '1 day'
             )
-  
+
         ORDER BY
           "published_at",
           "id"
-  
+
         LIMIT ${limit}::int
-  
+
         FOR UPDATE SKIP LOCKED
       )
-  
+
       DELETE FROM "outbox_events" AS event
-  
+
       USING expired
-  
+
       WHERE event."id" = expired."id"
-  
+
         AND event."status" = 'PUBLISHED'
     `;
   }

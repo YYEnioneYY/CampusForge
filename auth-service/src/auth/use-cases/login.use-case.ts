@@ -25,10 +25,6 @@ import {
 } from '../services/auth-session.service';
 
 import {
-  AccessRevocationService,
-} from '../../access-revocation/access-revocation.service';
-
-import {
   RpcErrorCode,
 } from '../../common/rpc/rpc-error-code';
 
@@ -57,9 +53,6 @@ export class LoginUseCase {
 
     private readonly authSessionService:
       AuthSessionService,
-
-    private readonly accessRevocationService:
-      AccessRevocationService,
 
     private readonly sessionRevocationService:
       SessionRevocationService,

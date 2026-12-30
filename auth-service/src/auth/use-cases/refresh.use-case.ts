@@ -28,10 +28,6 @@ import {
 } from '../services/auth-session.service';
 
 import {
-  AccessRevocationService,
-} from '../../access-revocation/access-revocation.service';
-
-import {
   SessionExpiredError,
 } from '../../common/errors/session-expired.error';
 
@@ -67,9 +63,6 @@ export class RefreshUseCase {
 
     private readonly authSessionService:
       AuthSessionService,
-
-    private readonly accessRevocationService:
-      AccessRevocationService,
 
     private readonly sessionRevocationService:
       SessionRevocationService,

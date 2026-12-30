@@ -16,10 +16,6 @@ import {
 } from '../auth.repository';
 
 import {
-  AuthSessionService,
-} from './auth-session.service';
-
-import {
   SessionRefreshTokenService,
 } from '../../refresh-token/session-refresh-token.service';
 
@@ -57,9 +53,6 @@ export class LogoutService {
 
     private readonly refreshTokenService:
       SessionRefreshTokenService,
-
-    private readonly authSessionService:
-      AuthSessionService,
 
     private readonly sessionRevocationService:
       SessionRevocationService,

@@ -3,6 +3,8 @@ import type { Prisma } from '../../generated/prisma/client';
 export type ClaimedOutboxEvent = {
   id: string;
 
+  sequenceNo: bigint;
+  
   topic: string;
   eventType: string;
   eventVersion: number;

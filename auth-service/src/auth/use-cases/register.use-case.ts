@@ -32,8 +32,9 @@ import {
 } from '../services/auth-session.service';
 
 import {
-  USER_EVENT_PATTERNS,
-} from '../../common/kafka/user-event-patterns';
+  USER_ACCOUNT_TOPIC,
+  USER_ACCOUNT_EVENT_TYPES,
+} from '../../common/kafka/user-account-events';
 
 import {
   RpcErrorCode,
@@ -133,17 +134,17 @@ export class RegisterUseCase {
         await this.outboxService.enqueue(
           transaction,
           {
-            topic:
-              USER_EVENT_PATTERNS.ACCOUNT_CREATED,
-
+            topic: USER_ACCOUNT_TOPIC,
+          
             eventType:
-              'user.account.created',
-
+              USER_ACCOUNT_EVENT_TYPES.CREATED,
+          
             aggregateType: 'User',
             aggregateId: user.id,
-
+          
             payload: {
               userId: user.id,
+            
               firstName: input.firstName,
               lastName: input.lastName,
             },

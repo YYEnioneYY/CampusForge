@@ -158,12 +158,15 @@ export class OutboxPublisherService {
 
               headers: {
                 'x-event-id': event.id,
-
+                            
                 'x-event-type':
                   event.eventType,
-
+                            
                 'x-event-version':
                   String(event.eventVersion),
+                            
+                'x-event-sequence':
+                  event.sequenceNo.toString(),
               },
             },
           )
@@ -218,39 +221,39 @@ export class OutboxPublisherService {
       this.getRetryDelaySeconds(
         event.attempts,
       );
-    
+
     try {
       const result =
         await this.repository.markFailed({
           eventId: event.id,
-        
+
           workerId,
-        
+
           maxAttempts:
             this.config.maxAttempts,
-        
+
           delaySeconds,
-        
+
           errorMessage:
             this.getErrorMessage(error),
         });
-      
+
       if (!result.updated) {
         this.logger.warn(
           `Outbox event ${event.id} lost its lock`,
         );
-      
+
         return;
       }
-    
+
       if (result.dead) {
         this.logger.error(
           `Outbox event ${event.id} moved to DEAD after ${event.attempts} attempts`,
         );
-      
+
         return;
       }
-    
+
       this.logger.warn(
         `Failed to publish ${event.id}, retry in ${delaySeconds}s`,
       );

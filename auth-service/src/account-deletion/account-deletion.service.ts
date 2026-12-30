@@ -10,7 +10,10 @@ import { UsersService } from '../users/users.service';
 import { DeleteAccountInput } from './types/delete-account.input';
 
 import { OutboxService } from '../outbox/outbox.service';
-import { USER_EVENT_PATTERNS } from '../common/kafka/user-event-patterns';
+import {
+  USER_ACCOUNT_TOPIC,
+  USER_ACCOUNT_EVENT_TYPES,
+} from '../common/kafka/user-account-events';
 
 @Injectable()
 export class AccountDeletionService {
@@ -84,26 +87,16 @@ export class AccountDeletionService {
       await this.outboxService.enqueue(
         tx,
         {
-          topic:
-            USER_EVENT_PATTERNS.ACCOUNT_DELETED,
+          topic: USER_ACCOUNT_TOPIC,
         
           eventType:
-            'user.account.deleted',
+            USER_ACCOUNT_EVENT_TYPES.DELETED,
         
-          eventVersion: 1,
-        
-          aggregateType:
-            'User',
-        
-          aggregateId:
-            input.userId,
-        
-          partitionKey:
-            input.userId,
+          aggregateType: 'User',
+          aggregateId: user.id,
         
           payload: {
-            userId:
-              input.userId,
+            userId: user.id,
           
             deletedAt:
               now.toISOString(),

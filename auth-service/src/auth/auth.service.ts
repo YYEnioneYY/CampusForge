@@ -5,7 +5,10 @@ import { randomUUID } from 'node:crypto';
 
 import { UserStatus } from '../generated/prisma/client';
 
-import { USER_EVENT_PATTERNS } from 'src/common/kafka/user-event-patterns';
+import {
+  USER_ACCOUNT_TOPIC,
+  USER_ACCOUNT_EVENT_TYPES,
+} from '../common/kafka/user-account-events';
 
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
@@ -162,10 +165,10 @@ export class AuthService {
         await this.outboxService.enqueue(
           transaction,
           {
-            topic:
-              USER_EVENT_PATTERNS.ACCOUNT_CREATED,
+            topic: USER_ACCOUNT_TOPIC,
+
             eventType:
-              'user.account.created',
+              USER_ACCOUNT_EVENT_TYPES.CREATED,
             eventVersion: 1,
             aggregateType:
               'User',
