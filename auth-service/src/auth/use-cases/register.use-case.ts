@@ -171,7 +171,6 @@ export class RegisterUseCase {
     void this.emailVerificationService
       .sendVerificationEmail({
         userId: result.user.id,
-        email: result.user.email,
         name: input.firstName,
       })
       .catch(() => {

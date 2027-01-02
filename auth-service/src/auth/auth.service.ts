@@ -17,8 +17,6 @@ import { LogoutAllDto } from './dto/logout-all.dto';
 import { LogoutDto } from './dto/logout.dto';
 import { LogoutSessionDto } from './dto/logout-session.dto';
 import { GetSessionsDto } from './dto/get-sessions.dto';
-import { ResendEmailVerificationDto } from './dto/resend-email-verification.dto';
-import { VerifyEmailDto } from './dto/verify-email.dto';
 import { RequestPasswordResetDto } from './dto/request-password-reset.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
@@ -209,9 +207,6 @@ export class AuthService {
         .sendVerificationEmail({
           userId:
             registrationResult.user.id,
-
-          email:
-            registrationResult.user.email,
 
           name:
             dto.firstName,
@@ -560,65 +555,6 @@ export class AuthService {
     return {
       success: true,
     };
-  }
-
-  async resendEmailVerification(dto: ResendEmailVerificationDto) {
-    const user = await this.usersService.findByIdForEmailVerification(dto.userId);
-
-    if (!user) {
-      throwRpcError(
-        RpcErrorCode.USER_NOT_FOUND,
-        'User was not found',
-      );
-    }
-
-    if (user.deletedAt || user.status === 'DELETED') {
-      throwRpcError(
-        RpcErrorCode.USER_DELETED,
-        'User account was deleted',
-      );
-    }
-
-    if (user.status === 'BLOCKED') {
-      throwRpcError(
-        RpcErrorCode.USER_BLOCKED,
-        'User account is blocked',
-      );
-    }
-
-    if (user.emailVerifiedAt) {
-      throwRpcError(
-        RpcErrorCode.EMAIL_ALREADY_VERIFIED,
-        'Email is already verified',
-      );
-    }
-
-    const { verificationUrl } =
-      await this.emailVerificationService.createVerificationToken(user.id, {
-        enforceCooldown: true,
-      });
-    
-    this.runInBackground(
-      this.emailVerificationService.sendVerificationEmailEvent({
-        userId: user.id,
-        email: user.email,
-        verificationUrl,
-        name: 'Друг',
-      }),
-      `Failed to send email verification event for user ${user.id}`,
-    );
-
-    return {
-      success: true,
-    };
-  }
-
-  async verifyEmail(dto: VerifyEmailDto) {
-    await this.emailVerificationService.verifyEmail(dto.token);
-
-    return {
-      success: true,
-    }
   }
 
   async requestPasswordReset(dto: RequestPasswordResetDto) {

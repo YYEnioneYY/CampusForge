@@ -23,6 +23,8 @@ import { TouchSessionDto } from './dto/touch-session.dto';
 
 // Use cases
 import { GetMeUseCase } from './use-cases/get-me.use-case';
+import { ResendEmailVerificationUseCase } from './use-cases/resend-email-verification.use-case';
+import { VerifyEmailUseCase } from './use-cases/verify-email.use-case';
 
 @Controller()
 export class AuthController {
@@ -30,6 +32,10 @@ export class AuthController {
     private readonly authService: AuthService,
     
     private readonly getMeUseCase: GetMeUseCase,
+
+    private readonly resendEmailVerificationUseCase: ResendEmailVerificationUseCase,
+
+    private readonly verifyEmailUseCase: VerifyEmailUseCase,
   ) {}
 
   @MessagePattern(AUTH_PATTERNS.REGISTER)
@@ -77,16 +83,6 @@ export class AuthController {
     return this.authService.renameSession(dto);
   }
 
-  @MessagePattern(AUTH_PATTERNS.RESEND_EMAIL_VERIFICATION)
-  resendEmailVerification(@Payload() dto: ResendEmailVerificationDto) {
-    return this.authService.resendEmailVerification(dto);
-  }
-
-  @MessagePattern(AUTH_PATTERNS.VERIFY_EMAIL)
-  verifyEmail(@Payload() dto: VerifyEmailDto) {
-    return this.authService.verifyEmail(dto);
-  }
-
   @MessagePattern(AUTH_PATTERNS.PASSWORD_RESET_REQUEST)
   requestPasswordReset(@Payload() dto: RequestPasswordResetDto) {
     return this.authService.requestPasswordReset(dto);
@@ -122,5 +118,19 @@ export class AuthController {
   @MessagePattern(AUTH_PATTERNS.ME)
   me(@Payload() dto: MeDto) {
     return this.getMeUseCase.execute(dto.userId);
+  }
+
+  @MessagePattern(AUTH_PATTERNS.RESEND_EMAIL_VERIFICATION)
+  resendEmailVerification(
+    @Payload() dto: ResendEmailVerificationDto,
+  ) {
+    return this.resendEmailVerificationUseCase.execute(dto.userId);
+  }
+
+  @MessagePattern(AUTH_PATTERNS.VERIFY_EMAIL)
+  verifyEmail(
+    @Payload() dto: VerifyEmailDto,
+  ) {
+    return this.verifyEmailUseCase.execute(dto.token);
   }
 }

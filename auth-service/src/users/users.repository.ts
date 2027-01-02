@@ -101,37 +101,59 @@ export class UsersRepository {
         where: {
           id: credentials.id,
           email: credentials.email,
-        
+
           passwordHash:
             credentials.passwordHash,
         },
-      
+
         data: {
           lastLoginAt: new Date(),
         },
-      
+
         select: {
           ...userSummarySelect,
           deletedAt: true,
         },
       });
-    
+
     return user ?? null;
   }
 
-  async findByIdForEmailVerification(userId: string) {
-    return this.prisma.user.findUnique({
-      where: {
-        id: userId,
-      },
-      select: {
-        id: true,
-        email: true,
-        status: true,
-        emailVerifiedAt: true,
-        deletedAt: true,
-      },
-    });
+  async lockForEmailVerificationInTransaction(
+    userId: string,
+    transaction: Prisma.TransactionClient,
+  ) {
+    const [user] =
+      await transaction.$queryRaw<{
+        id: string;
+        email: string;
+        emailVerifiedAt: Date | null;
+        isDeleted: boolean;
+        isBlocked: boolean;
+      }[]>`
+        SELECT
+          "id",
+          "email",
+    
+          "email_verified_at"
+            AS "emailVerifiedAt",
+    
+          (
+            "deleted_at" IS NOT NULL
+            OR "status" = 'deleted'
+          ) AS "isDeleted",
+    
+          ("status" = 'blocked')
+            AS "isBlocked"
+    
+        FROM "users"
+    
+        WHERE "id" = ${userId}::uuid
+    
+        FOR UPDATE
+      `;
+    
+    return user ?? null;
   }
 
   async findMeById(userId: string) {

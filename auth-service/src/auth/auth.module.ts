@@ -37,6 +37,8 @@ import { GetSessionsUseCase } from './use-cases/get-sessions.use-case';
 import { RenameSessionUseCase } from './use-cases/rename-session.use-case';
 import { TouchSessionUseCase } from './use-cases/touch-session.use-case';
 import { GetMeUseCase } from './use-cases/get-me.use-case';
+import { ResendEmailVerificationUseCase } from './use-cases/resend-email-verification.use-case';
+import { VerifyEmailUseCase } from './use-cases/verify-email.use-case';
 
 @Module({
   imports: [
@@ -82,6 +84,9 @@ import { GetMeUseCase } from './use-cases/get-me.use-case';
     TouchSessionUseCase,
 
     GetMeUseCase,
+
+    ResendEmailVerificationUseCase,
+    VerifyEmailUseCase,
   ],
 })
 export class AuthModule {}

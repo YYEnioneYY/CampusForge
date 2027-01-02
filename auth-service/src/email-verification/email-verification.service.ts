@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHmac, randomBytes } from 'node:crypto';
-import { UserStatus } from '../generated/prisma/client';
+import { Prisma } from '../generated/prisma/client';
 import { RpcErrorCode } from '../common/rpc/rpc-error-code';
 import { throwRpcError } from '../common/rpc/throw-rpc-error';
 import { NotificationProducerService } from '../notification-producer/notification-producer.service';
@@ -26,133 +26,160 @@ export class EmailVerificationService {
   async sendVerificationEmail(
     input: SendEmailVerificationInput,
   ): Promise<void> {
-    const { verificationUrl } =
-      await this.createVerificationToken(input.userId);
+    const event = await this.prisma.$transaction(
+      async (transaction) => {
+        const user = await this.lockEligibleUser(
+          input.userId,
+          transaction,
+        );
 
-    await this.sendVerificationEmailEvent({
-      userId: input.userId,
-      email: input.email,
-      verificationUrl,
-      name: input.name,
-    });
+        const now = new Date();
+
+        await this.assertCanResend(
+          user.id,
+          now,
+          transaction,
+        );
+
+        const token = this.generateToken();
+
+        const verificationUrl =
+          this.buildVerificationUrl(token);
+
+        await this.emailVerificationRepository
+          .invalidateActiveTokensAndCreate(
+            {
+              userId: user.id,
+
+              tokenHash:
+                this.hashToken(token),
+
+              expiresAt:
+                this.getExpiresAt(),
+
+              createdAt: now,
+            },
+            transaction,
+          );
+
+        return {
+          userId: user.id,
+          email: user.email,
+
+          name: input.name,
+
+          verificationUrl,
+        };
+      },
+      {
+        isolationLevel:
+          Prisma.TransactionIsolationLevel.ReadCommitted,
+      },
+    );
+
+    await this.notificationProducerService
+      .sendEmailVerification(event);
   }
 
-  async createVerificationToken(
-    userId: string,
-    options: CreateVerificationTokenOptions = {},
-  ): Promise<CreateVerificationTokenResult> {
-    const now = new Date();
-
-    if (options.enforceCooldown) {
-      await this.assertCanResend(userId, now);
-    }
-
-    const token = this.generateToken();
-    const tokenHash = this.hashToken(token);
-    const expiresAt = this.getExpiresAt();
-
-    await this.emailVerificationRepository.invalidateActiveTokensAndCreate({
-      userId,
-      tokenHash,
-      expiresAt,
-      createdAt: now,
-    });
-
-    return {
-      verificationUrl: this.buildVerificationUrl(token),
-      expiresAt,
-    };
-  }
-
-  async sendVerificationEmailEvent(
-    input: SendVerificationEmailEventInput,
+  async verifyEmail(
+    token: string,
   ): Promise<void> {
-    await this.notificationProducerService.sendEmailVerification({
-      userId: input.userId,
-      email: input.email,
-      verificationUrl: input.verificationUrl,
-      name: input.name,
-    });
-  }
-
-  async verifyEmail(token: string) {
     const tokenHash = this.hashToken(token);
 
-    const verificationToken =
-      await this.emailVerificationRepository.findByTokenHash(tokenHash);
-
-    if (!verificationToken) {
-      throwRpcError(
-        RpcErrorCode.INVALID_EMAIL_VERIFICATION_TOKEN,
-        'Invalid email verification token',
-      );
-    }
-
-    if (verificationToken.usedAt) {
-      throwRpcError(
-        RpcErrorCode.INVALID_EMAIL_VERIFICATION_TOKEN,
-        'Email verification token was already used',
-      );
-    }
-
-    const now = new Date();
-
-    if (verificationToken.expiresAt <= now) {
-      throwRpcError(
-        RpcErrorCode.INVALID_EMAIL_VERIFICATION_TOKEN,
-        'Email verification token expired',
-      );
-    }
+    const record =
+      await this.emailVerificationRepository
+        .findByTokenHash(tokenHash);
 
     if (
-      verificationToken.user.deletedAt ||
-      verificationToken.user.status === UserStatus.DELETED
+      !record ||
+      record.usedAt ||
+      record.expiresAt <= new Date()
     ) {
+      this.invalidToken();
+    }
+
+    await this.prisma.$transaction(
+      async (transaction) => {
+        const user = await this.lockEligibleUser(
+          record.userId,
+          transaction,
+        );
+
+        const now = new Date();
+
+        const consumed =
+          await this.emailVerificationRepository
+            .markAsUsedIfActiveInTransaction(
+              record.id,
+              now,
+              transaction,
+            );
+
+        if (!consumed) {
+          this.invalidToken();
+        }
+
+        await this.usersService
+          .activateAfterEmailVerification(
+            user.id,
+            now,
+            transaction,
+          );
+      },
+      {
+        isolationLevel:
+          Prisma.TransactionIsolationLevel.ReadCommitted,
+      },
+    );
+  }
+
+  private async lockEligibleUser(
+    userId: string,
+    transaction: Prisma.TransactionClient,
+  ) {
+    const user =
+      await this.usersService
+        .lockForEmailVerificationInTransaction(
+          userId,
+          transaction,
+        );
+
+    if (!user) {
+      throwRpcError(
+        RpcErrorCode.USER_NOT_FOUND,
+        'User was not found',
+      );
+    }
+
+    if (user.isDeleted) {
       throwRpcError(
         RpcErrorCode.USER_DELETED,
         'User account was deleted',
       );
     }
 
-    if (verificationToken.user.status === UserStatus.BLOCKED) {
+    if (user.isBlocked) {
       throwRpcError(
         RpcErrorCode.USER_BLOCKED,
         'User account is blocked',
       );
     }
 
-    if (verificationToken.user.emailVerifiedAt) {
+    if (user.emailVerifiedAt) {
       throwRpcError(
         RpcErrorCode.EMAIL_ALREADY_VERIFIED,
         'Email is already verified',
       );
     }
 
-    const user = await this.prisma.$transaction(async (tx) => {
-      const tokenMarkedAsUsed =
-        await this.emailVerificationRepository.markAsUsedIfActiveInTransaction(
-          verificationToken.id,
-          now,
-          tx,
-        );
+    return user;
+  }
 
-      if (!tokenMarkedAsUsed) {
-        throwRpcError(
-          RpcErrorCode.INVALID_EMAIL_VERIFICATION_TOKEN,
-          'Invalid email verification token',
-        );
-      }
-
-      return this.usersService.activateAfterEmailVerification(
-        verificationToken.userId,
-        now,
-        tx,
-      );
-    });
-
-    return {
-      user,
-    };
+  private invalidToken(): never {
+    throwRpcError(
+      RpcErrorCode.INVALID_EMAIL_VERIFICATION_TOKEN,
+      'Invalid email verification token',
+    );
   }
 
   async deleteExpiredAndUsedTokens(): Promise<number> {
@@ -170,6 +197,7 @@ export class EmailVerificationService {
   private async assertCanResend(
     userId: string,
     now: Date,
+    transaction: Prisma.TransactionClient,
   ): Promise<void> {
     const cooldownMs = this.getResendCooldownMs();
 
@@ -178,9 +206,11 @@ export class EmailVerificationService {
     }
 
     const lastTokenCreatedAt =
-      await this.emailVerificationRepository.findLatestCreatedAtByUserId(
-        userId,
-      );
+      await this.emailVerificationRepository
+        .findLatestCreatedAtByUserId(
+          userId,
+          transaction,
+        );
 
     if (!lastTokenCreatedAt) {
       return;

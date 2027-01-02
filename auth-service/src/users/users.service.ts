@@ -85,8 +85,15 @@ export class UsersService {
       );
   }
 
-  async findByIdForEmailVerification(userId: string) {
-    return this.usersRepository.findByIdForEmailVerification(userId);
+  async lockForEmailVerificationInTransaction(
+    userId: string,
+    transaction: Prisma.TransactionClient,
+  ) {
+    return this.usersRepository
+      .lockForEmailVerificationInTransaction(
+        userId,
+        transaction,
+      );
   }
 
   async findMeById(userId: string) {
